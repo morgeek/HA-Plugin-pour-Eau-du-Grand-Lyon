@@ -15,6 +15,8 @@ Cette intégration vous permet de surveiller votre utilisation de l'eau et les i
 - **Statut du Contrat** : Statut de votre contrat eau
 - **Date d'Échéance** : Prochaine date d'échéance de paiement
 
+Elle inclut également un bouton pour déclencher manuellement une mise à jour des données.
+
 ## Prérequis
 
 - Home Assistant (version 2021.3.0 ou ultérieure recommandée)
