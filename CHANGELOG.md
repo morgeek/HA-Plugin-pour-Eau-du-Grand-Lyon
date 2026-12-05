@@ -4,6 +4,10 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ## [Non publié]
 
+### Corrections
+
+- Nettoyage du device legacy (`_async_cleanup_legacy_device`) : remplace `device_registry.async_get_device(...)` (déprécié dans Home Assistant, supprimé en 2027.8.0) par `device_registry.async_get_device_by_identifier(..., entry.entry_id)` tout en conservant un repli compatible avec Home Assistant 2024.11+.
+
 ## [3.6.1] - 2026-10-11
 
 ### Corrections
