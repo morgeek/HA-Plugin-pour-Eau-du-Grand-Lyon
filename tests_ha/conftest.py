@@ -128,6 +128,15 @@ def mock_api() -> Generator[dict[str, AsyncMock]]:
             ]
         ),
         "get_derniere_releve_siamm": AsyncMock(return_value=None),
+        "get_consommations_tranches": AsyncMock(
+            return_value={
+                "annee": 2026,
+                "tranches": [
+                    {"numero": 1, "volume_m3": 80.0, "prix_eur_m3": 1.1, "montant_eur": 88.0},
+                    {"numero": 2, "volume_m3": 15.0, "prix_eur_m3": 1.6, "montant_eur": 24.0},
+                ],
+            }
+        ),
         "async_revoke_token": AsyncMock(return_value=None),
     }
     with (
