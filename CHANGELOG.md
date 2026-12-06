@@ -6,15 +6,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Corrections
 
-- Nettoyage du device legacy (`_async_cleanup_legacy_device`) : remplace `device_registry.async_get_device(...)` (déprécié dans Home Assistant, supprimé en 2027.8.0) par `device_registry.async_get_device_by_identifier(..., entry.entry_id)` tout en conservant un repli compatible avec Home Assistant 2024.11+.
-
-## [3.6.1] - 2026-10-11
-
-### Corrections
-
-- La version du `manifest.json` (restée à 3.5.5 dans la release v3.6) est alignée sur la release, et la CI (`scripts/check_release.py`) refuse désormais tout tag ou toute fusion où manifest, CHANGELOG et tag divergent.
-- Les calculs liés à la date du jour (mois de la prédiction, cumul de l'année, saison sécheresse) utilisent l'heure de Lyon et non plus l'UTC : le 1er du mois (ou le 1er janvier) entre minuit et 1 h/2 h, la prédiction visait encore le mois précédent.
-- La prédiction de consommation du mois extrapole désormais le cumul des relevés journaliers du mois en cours, au lieu de diviser le dernier relevé mensuel (souvent celui du mois précédent) par le nombre de jours écoulés, ce qui donnait des valeurs aberrantes en début de mois (ex. 372 m³ le 1er octobre). Merci à @carbonimax pour la découverte et le correctif initial (#32).
+- Nettoyage du device legacy (`_async_cleanup_legacy_device`) : remplace `device_registry.async_get_device(...)` (déprécié dans Home Assistant, supprimé en 2027.8.0) par `device_registry.async_get_device_by_identifier(..., entry.entry_id)` tout en conservant un repli compatible avec Home Assistant 2024.11+. Merci à @ardillon42 pour ce correctif externe (#38).
 - L'option « Multiplicateur d'alerte fuite » s'affichait sans libellé ni description (clé brute `leak_multiplier`) : traductions FR/EN ajoutées, et un test vérifie désormais que chaque option est traduite.
 - Une erreur serveur (5xx), réseau ou WAF sur l'endpoint secondaire des interventions planifiées faisait échouer tout le rafraîchissement (nouvelles tentatives puis mode hors-ligne) alors que les contrats avaient été récupérés : elle est désormais ignorée comme prévu pour cette donnée optionnelle.
 - Un index journalier renvoyé à `null` (jour pas encore publié) était converti en 0 et devenait le dernier index connu : les capteurs « Index » et « Énergie » simulaient une remise à zéro du compteur, suivie d'un pic de consommation dans le tableau Énergie. Un index absent est désormais ignoré.
@@ -33,6 +25,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 - **Changement de comportement — sécheresse** : quand VigiEau est activé, « Niveau de sécheresse » reprend le niveau officiel de la commune (nouveaux états `alerte` et `alerte_renforcee`) au lieu de l'heuristique saisonnière, qui reste utilisée si VigiEau est désactivé ou ne répond pas. L'attribut `source` indique l'origine du niveau. Le blueprint « Alerte sécheresse » gère désormais les cinq niveaux, avec leurs libellés.
 - Blueprint « Restriction d'eau officielle (VigiEau) » : notification quand le niveau officiel de la commune change (alerte, alerte renforcée, crise…), avec lien vers l'arrêté.
 - Modèles de signalement GitHub (bug, amélioration) demandant version, type de compteur et fichier de diagnostics.
+- **Synthèse annuelle par tranche tarifaire** : nouveaux capteurs (volume, prix €/m³ et montant par tranche de l'année en cours), désactivés par défaut, à partir de l'endpoint `interfaces/portail/contrats/{id}/consommationsTranches` découvert en explorant l'API en direct.
 
 ### Documentation
 
@@ -46,11 +39,22 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Maintenance
 
+- Nouvelle suite `tests_ha/` exécutée dans un vrai Home Assistant 2026.8.1 (`pytest-homeassistant-custom-component`) : setup complet, existence de chaque `entity_id` cité dans la documentation, statistiques dans un vrai Recorder, déchargement et suppression, chargement de chaque blueprint ; nouveau job CI « Intégration HA réelle ».
+- `ruff` (lint et formatage, version épinglée, configuration dans `ruff.toml`) remplace `flake8` et `black`, avec les mêmes règles ; il couvre aussi `tests/`, `tests_ha/` et `scripts/` (imports inutilisés supprimés).
+
+## [3.6.1] - 2026-10-11
+
+### Corrections
+
+- La version du `manifest.json` (restée à 3.5.5 dans la release v3.6) est alignée sur la release, et la CI (`scripts/check_release.py`) refuse désormais tout tag ou toute fusion où manifest, CHANGELOG et tag divergent.
+- Les calculs liés à la date du jour (mois de la prédiction, cumul de l'année, saison sécheresse) utilisent l'heure de Lyon et non plus l'UTC : le 1er du mois (ou le 1er janvier) entre minuit et 1 h/2 h, la prédiction visait encore le mois précédent.
+- La prédiction de consommation du mois extrapole désormais le cumul des relevés journaliers du mois en cours, au lieu de diviser le dernier relevé mensuel (souvent celui du mois précédent) par le nombre de jours écoulés, ce qui donnait des valeurs aberrantes en début de mois (ex. 372 m³ le 1er octobre). Merci à @carbonimax pour la découverte et le correctif initial (#32).
+
+### Maintenance
+
 - Découpage de `coordinator.py` (1 800 → ~1 000 lignes) : il ne conserve que l'orchestration des cycles, le retry/mode hors-ligne et la persistance. Les calculs locaux (tendances, Eco-Score, heuristiques de fuite, courbe horaire, calcaire) passent dans `analytics.py`, les statistiques Recorder dans `recorder_statistics.py`, la fusion des historiques dans `history.py`, le parsing des coupures dans `outages.py`, le cache d'API par cycle dans `api/cycle_cache.py` et le calcul des estimations de coût dans `billing.py`. Aucun changement de comportement, d'entité ni de `statistic_id`.
 - Suppression de code mort (`_get_real_monthly_cost`, `_get_real_annual_cost`, `_stats_month_counts`).
 - Restauration du `.gitignore`.
-- Nouvelle suite `tests_ha/` exécutée dans un vrai Home Assistant 2026.8.1 (`pytest-homeassistant-custom-component`) : setup complet, existence de chaque `entity_id` cité dans la documentation, statistiques dans un vrai Recorder, déchargement et suppression, chargement de chaque blueprint ; nouveau job CI « Intégration HA réelle ».
-- `ruff` (lint et formatage, version épinglée, configuration dans `ruff.toml`) remplace `flake8` et `black`, avec les mêmes règles ; il couvre aussi `tests/`, `tests_ha/` et `scripts/` (imports inutilisés supprimés).
 
 ## [3.5.5] - 2026-09-11
 
