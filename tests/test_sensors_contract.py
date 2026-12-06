@@ -97,6 +97,13 @@ class TestDateEcheanceSensor:
         s = _make(EauGrandLyonDateEcheanceSensor, {"date_echeance": ""})
         assert s.native_value is None
 
+    def test_attributes_include_start_date_and_precision_note(self):
+        s = _make(EauGrandLyonDateEcheanceSensor, {"date_echeance": "2026-12-31", "date_effet": "2021-11-29"})
+        attrs = s.extra_state_attributes
+        assert attrs["date_début"] == "2021-11-29"
+        assert "reconduction tacite" in attrs["précision"]
+        assert "fin de service" in attrs["précision"]
+
 
 # ── EauGrandLyonProchaineFactureSensor ────────────────────────────────────────
 

@@ -73,7 +73,14 @@ class EauGrandLyonDateEcheanceSensor(_EauGrandLyonBase):
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
-        return {"date_début": self._contract.get("date_effet")}
+        return {
+            "date_début": self._contract.get("date_effet"),
+            "précision": (
+                "Échéance du cycle contractuel en cours (reconduction tacite) — "
+                "n'indique ni une fin de service ni une résiliation, et n'est pas affichée "
+                "séparément sur l'espace client."
+            ),
+        }
 
 
 class EauGrandLyonProchaineFactureSensor(_EauGrandLyonBase):
