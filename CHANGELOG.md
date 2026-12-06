@@ -2,7 +2,7 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
-## [Non publié]
+## [3.7.0] - 2026-12-06
 
 ### Corrections
 
