@@ -53,7 +53,13 @@
       "pfas_maximum": { "default": "mdi:molecule" },
       "vigieau": { "default": "mdi:water-alert" },
       "seuil_surconso_jour": { "default": "mdi:water-alert-outline" },
-      "seuil_surconso_mois": { "default": "mdi:water-alert-outline" }
+      "seuil_surconso_mois": { "default": "mdi:water-alert-outline" },
+      "tranche_1_volume": { "default": "mdi:water-outline" },
+      "tranche_1_prix": { "default": "mdi:currency-eur" },
+      "tranche_1_montant": { "default": "mdi:currency-eur" },
+      "tranche_2_volume": { "default": "mdi:water-outline" },
+      "tranche_2_prix": { "default": "mdi:currency-eur" },
+      "tranche_2_montant": { "default": "mdi:currency-eur" }
     },
     "binary_sensor": {
       "leak_alert": { "default": "mdi:water-alert" },

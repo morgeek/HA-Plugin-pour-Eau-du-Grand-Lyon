@@ -84,6 +84,15 @@ class AlertData(TypedDict, total=False):
     type: str
 
 
+class TrancheConsommation(TypedDict, total=False):
+    """Un palier (tranche) de la grille tarifaire progressive, pour une année donnée."""
+
+    numero: int
+    volume_m3: float | None
+    prix_eur_m3: float | None
+    montant_eur: float | None
+
+
 class CostBreakdown(TypedDict, total=False):
     """Serializable details of one cost estimate."""
 
@@ -184,6 +193,8 @@ class ContractData(BillingData, total=False):
     surconso_mois_depassee: bool
     teleo_compatible: bool
     tendance_n1_pct: float | None
+    tranches_annee_reference: int | None
+    tranches_consommation_annee: list[TrancheConsommation]
     usage: str
     warsmann_assessment: WarsmannAssessment | None
 

@@ -16,6 +16,7 @@ TOKEN_REVOKE_URL = f"{BASE_URL}/application/auth/revoke"
 
 PRODUITS_BASE = f"{BASE_URL}/application/rest/produits"
 INTERFACES_AEL_BASE = f"{BASE_URL}/application/rest/interfaces/ael"
+INTERFACES_PORTAIL_BASE = f"{BASE_URL}/application/rest/interfaces/portail"
 
 MONTHS_FR = [
     "Janvier",

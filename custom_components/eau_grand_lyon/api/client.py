@@ -27,6 +27,7 @@ from .endpoints import (
     CONTRACTS_EXPAND,
     CONTRACTS_SELECT,
     INTERFACES_AEL_BASE,
+    INTERFACES_PORTAIL_BASE,
     MONTHS_FR,
     PRODUITS_BASE,
 )
@@ -295,6 +296,9 @@ class EauGrandLyonApi:
     async def _get_interfaces(self, sub_path: str, params: JsonObject | None = None) -> Any:
         return await self._do_get(f"{INTERFACES_AEL_BASE}/{sub_path.lstrip('/')}", params)
 
+    async def _get_portail(self, sub_path: str, params: JsonObject | None = None) -> Any:
+        return await self._do_get(f"{INTERFACES_PORTAIL_BASE}/{sub_path.lstrip('/')}", params)
+
     async def get_contracts(self) -> list[JsonObject]:
         data = await self._post(
             f"/application/rest/interfaces/ael/contrats/rechercher?expand={CONTRACTS_EXPAND}&select={CONTRACTS_SELECT}"
@@ -398,6 +402,58 @@ class EauGrandLyonApi:
             "seuil_surconso_mois_m3": _num(raw_mois, "seuilAlerteSurconsommationMensuelle"),
             "abonne_alerte_fuite": abonne,
         }
+
+    async def get_consommations_tranches(self, contract_id: str, annee: int) -> JsonObject:
+        """Recupere la synthese annuelle par tranche tarifaire (grille progressive).
+
+        Endpoint (espace client, distinct des familles `produits/` et
+        `interfaces/ael/`) : `interfaces/portail/contrats/{id}/consommationsTranches?annee=<annee>` ->
+        {"annee": <annee>, "consommationsTranches": [{"numero", "quantite": {"value", "unit"},
+        "prix": {"value", "unit"}, "montant": {"value", "currency"}}, ...]}.
+
+        Route purement informative (grille tarifaire) : toute erreur (absence de
+        grille, service non souscrit, etc.) est laissee a l'appelant, qui doit
+        la traiter comme une donnee secondaire optionnelle.
+        """
+        data = await self._get_portail(f"contrats/{contract_id}/consommationsTranches", {"annee": annee})
+        if not isinstance(data, dict):
+            _LOGGER.warning(
+                "Reponse inattendue pour consommationsTranches (type=%s, contrat=%s)",
+                type(data).__name__,
+                contract_id,
+            )
+            return {"annee": annee, "tranches": []}
+
+        def _amount(payload: Any) -> float | None:
+            if not isinstance(payload, dict):
+                return None
+            value = payload.get("value")
+            try:
+                return round(float(value), 3) if value is not None else None
+            except (ValueError, TypeError):
+                return None
+
+        tranches: list[JsonObject] = []
+        for raw_tranche in data.get("consommationsTranches") or []:
+            if not isinstance(raw_tranche, dict):
+                continue
+            raw_numero = raw_tranche.get("numero")
+            if raw_numero is None:
+                continue
+            try:
+                numero = int(raw_numero)
+            except (ValueError, TypeError):
+                continue
+            tranches.append(
+                {
+                    "numero": numero,
+                    "volume_m3": _amount(raw_tranche.get("quantite")),
+                    "prix_eur_m3": _amount(raw_tranche.get("prix")),
+                    "montant_eur": _amount(raw_tranche.get("montant")),
+                }
+            )
+        tranches.sort(key=lambda tranche: cast(int, tranche["numero"]))
+        return {"annee": data.get("annee", annee), "tranches": tranches}
 
     async def _fetch_daily_raw(self, contract_id: str, nb_jours: int) -> JsonObject:
         entries = await self._get_daily_new(contract_id, nb_jours)

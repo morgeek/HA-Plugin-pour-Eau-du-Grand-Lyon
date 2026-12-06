@@ -106,6 +106,11 @@ def _rich_contract() -> dict:
         "derniere_conso_jour_m3": 1.4,
         "surconso_jour_depassee": True,
         "surconso_mois_depassee": True,
+        "tranches_annee_reference": 2026,
+        "tranches_consommation_annee": [
+            {"numero": 1, "volume_m3": 12.0, "prix_eur_m3": 0.0, "montant_eur": 0.0},
+            {"numero": 2, "volume_m3": 142.0, "prix_eur_m3": 1.296, "montant_eur": 184.03},
+        ],
     }
 
 

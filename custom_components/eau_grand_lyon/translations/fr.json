@@ -332,6 +332,24 @@
           "alerte_renforcee": "Alerte renforcée",
           "crise": "Crise"
         }
+      },
+      "tranche_1_volume": {
+        "name": "Tranche 1 — volume"
+      },
+      "tranche_1_prix": {
+        "name": "Tranche 1 — prix au m³"
+      },
+      "tranche_1_montant": {
+        "name": "Tranche 1 — montant"
+      },
+      "tranche_2_volume": {
+        "name": "Tranche 2 — volume"
+      },
+      "tranche_2_prix": {
+        "name": "Tranche 2 — prix au m³"
+      },
+      "tranche_2_montant": {
+        "name": "Tranche 2 — montant"
       }
     },
     "button": {
