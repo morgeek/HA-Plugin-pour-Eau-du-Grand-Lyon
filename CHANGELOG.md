@@ -2,6 +2,13 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
+## [3.7.1] - 2026-12-06
+
+### Corrections
+
+- Capteur « Date de prochaine échéance » (`date_echeance`) : nouvel attribut `précision` précisant explicitement qu'il s'agit de l'échéance du cycle contractuel en cours (reconduction tacite), pas d'une fin de service ni d'une résiliation. Confirmé par une sonde de l'API réelle (champ `dateFin` distinct, toujours `null` pour un contrat sans fin programmée) : la valeur n'est pas inventée par l'intégration, et le portail ne l'affiche simplement pas séparément.
+- Capteur « Accumulation de calcaire » : nouveaux attributs `période` (« 12 derniers mois glissants ») et `poids_kg`, pour clarifier la fenêtre de calcul et faciliter la lecture.
+
 ## [3.7.0] - 2026-12-06
 
 ### Corrections

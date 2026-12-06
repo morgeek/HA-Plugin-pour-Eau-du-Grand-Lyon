@@ -113,6 +113,17 @@ class TestLimescaleSensor:
         s = _make_sensor(EauGrandLyonLimescaleSensor, {})
         assert s.native_value is None
 
+    def test_attributes_expose_period_and_kg_weight(self):
+        s = _make_sensor(EauGrandLyonLimescaleSensor, {"limescale_g": 48900, "hardness_fh": 30.0})
+        attrs = s.extra_state_attributes
+        assert attrs["période"] == "12 derniers mois glissants"
+        assert attrs["poids_kg"] == 48.9
+        assert attrs["dureté_appliquée_fh"] == 30.0
+
+    def test_attributes_kg_weight_none_when_value_missing(self):
+        s = _make_sensor(EauGrandLyonLimescaleSensor, {})
+        assert s.extra_state_attributes["poids_kg"] is None
+
 
 # ── EauGrandLyonCoachingSensor ────────────────────────────────────────────────
 
