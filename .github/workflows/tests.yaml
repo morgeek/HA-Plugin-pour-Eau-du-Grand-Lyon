@@ -1,5 +1,8 @@
 name: Tests & Validation
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, DEV]

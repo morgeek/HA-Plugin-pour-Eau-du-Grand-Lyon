@@ -43,6 +43,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Maintenance
 
+- CI : le workflow `tests.yaml` déclare désormais `permissions: contents: read` (principe du moindre privilège pour le `GITHUB_TOKEN`), relevé par CodeQL.
 - Nouvelle suite `tests_ha/` exécutée dans un vrai Home Assistant 2026.8.1 (`pytest-homeassistant-custom-component`) : setup complet, existence de chaque `entity_id` cité dans la documentation, statistiques dans un vrai Recorder, déchargement et suppression, chargement de chaque blueprint ; nouveau job CI « Intégration HA réelle ».
 - `ruff` (lint et formatage, version épinglée, configuration dans `ruff.toml`) remplace `flake8` et `black`, avec les mêmes règles ; il couvre aussi `tests/`, `tests_ha/` et `scripts/` (imports inutilisés supprimés).
 
