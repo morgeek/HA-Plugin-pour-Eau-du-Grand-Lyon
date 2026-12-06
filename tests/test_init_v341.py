@@ -159,12 +159,16 @@ class TestStaleDeviceRemoval:
         assert await async_remove_config_entry_device(MagicMock(), entry, legacy) is True
 
 
-class _FakeDeviceRegistry:
+class _LegacyOnlyFakeDeviceRegistry:
+    """Simulates Home Assistant < 2026.8/2026.9 without async_get_device_by_identifier."""
+
     def __init__(self, *devices):
         self.devices = {device.id: device for device in devices}
         self.removed: list[str] = []
+        self.legacy_calls: list[set[tuple[str, str]]] = []
 
     def async_get_device(self, identifiers):
+        self.legacy_calls.append(set(identifiers))
         return next(
             (device for device in self.devices.values() if device.identifiers & identifiers),
             None,
@@ -173,6 +177,23 @@ class _FakeDeviceRegistry:
     def async_remove_device(self, device_id):
         self.removed.append(device_id)
         self.devices.pop(device_id)
+
+
+class _FakeDeviceRegistry(_LegacyOnlyFakeDeviceRegistry):
+    def __init__(self, *devices):
+        super().__init__(*devices)
+        self.by_identifier_calls: list[tuple[tuple[str, str], str]] = []
+
+    def async_get_device_by_identifier(self, identifier, config_entry_id):
+        self.by_identifier_calls.append((identifier, config_entry_id))
+        return next(
+            (
+                device
+                for device in self.devices.values()
+                if identifier in device.identifiers and config_entry_id in device.config_entries
+            ),
+            None,
+        )
 
 
 class TestLegacyDeviceCleanup:
@@ -284,6 +305,30 @@ class TestLegacyDeviceCleanup:
         entity_registry.entries["device-REF1"] = []
         assert _async_cleanup_legacy_device(MagicMock(), entry) is False
         assert device_registry.removed == []
+
+    def test_cleanup_prefers_scoped_lookup_and_falls_back_on_legacy_ha(self, monkeypatch):
+        entry, modern_registry, _ = self._setup_registries(monkeypatch)
+        assert _async_cleanup_legacy_device(MagicMock(), entry) is True
+        assert modern_registry.by_identifier_calls == [
+            ((DOMAIN, "e1"), "e1"),
+            ((DOMAIN, "e1_REF1"), "e1"),
+        ]
+        assert modern_registry.legacy_calls == []
+
+        entry, _, _ = self._setup_registries(monkeypatch)
+        legacy_devices = [
+            self._device("legacy", "e1"),
+            self._device("device-REF1", "e1_REF1"),
+        ]
+        legacy_registry = _LegacyOnlyFakeDeviceRegistry(*legacy_devices)
+        monkeypatch.setattr("custom_components.eau_grand_lyon.dr.async_get", lambda hass: legacy_registry)
+
+        assert _async_cleanup_legacy_device(MagicMock(), entry) is True
+        assert legacy_registry.removed == ["legacy"]
+        assert legacy_registry.legacy_calls == [
+            {(DOMAIN, "e1")},
+            {(DOMAIN, "e1_REF1")},
+        ]
 
 
 class TestReenableFormerlyDisabledDefaults:
