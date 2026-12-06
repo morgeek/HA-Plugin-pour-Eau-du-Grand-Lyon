@@ -151,9 +151,13 @@ class EauGrandLyonLimescaleSensor(_EauGrandLyonBase):
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
+        limescale_g = self._contract.get("limescale_g")
+        poids_kg = round(limescale_g / 1000, 2) if isinstance(limescale_g, (int, float)) else None
         return {
             "dureté_appliquée_fh": self._contract.get("hardness_fh"),
-            "note": "Basé sur le volume total et la dureté configurée.",
+            "période": "12 derniers mois glissants",
+            "poids_kg": poids_kg,
+            "note": "Basé sur le volume des 12 derniers mois glissants et la dureté configurée.",
         }
 
 
