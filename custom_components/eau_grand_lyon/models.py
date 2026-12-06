@@ -112,6 +112,7 @@ class BillingData(TypedDict, total=False):
     cost_breakdown_monthly: CostBreakdown
     cout_annuel_eur: float | None
     cout_mois_courant_eur: float | None
+    cout_mois_en_cours_eur: float | None
     cout_reel_annuel: float
     cout_reel_mois: float | None
     estimation: bool
@@ -140,6 +141,7 @@ class ContractData(BillingData, total=False):
     consommation_cumulee_annee: float
     consommation_derniere_heure_m3: float | None
     consommation_mois_courant: float | None
+    consommation_mois_en_cours_m3: float | None
     consommation_mois_precedent: float | None
     consommation_n1: float | None
     consommations: list[MonthlyConsumption]
@@ -164,6 +166,7 @@ class ContractData(BillingData, total=False):
     id: str
     index_journalier_dernier: float | None
     index_journalier_dernier_date: str | None
+    jours_ecoules_mois_en_cours: int | None
     label_mois_courant: str | None
     label_mois_precedent: str | None
     label_n1: str | None

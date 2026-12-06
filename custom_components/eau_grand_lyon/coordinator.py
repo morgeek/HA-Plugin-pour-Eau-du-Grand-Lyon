@@ -836,6 +836,14 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
             conso_courant, conso_mois_n1, consos_journalieres, tarif_m3
         )
 
+        # Consommation réelle du mois CIVIL en cours, à ce jour (distincte de
+        # `conso_courant` ci-dessus, qui est le dernier relevé MENSUEL de
+        # l'API et peut donc porter sur le mois précédent).
+        conso_mois_en_cours_m3, jours_ecoules_mois_en_cours = analytics.current_month_actual(consos_journalieres)
+        cout_mois_en_cours_eur = (
+            round(conso_mois_en_cours_m3 * tarif_m3, 2) if conso_mois_en_cours_m3 is not None else None
+        )
+
         nb_hab = analytics.household_size(details, self._entry.options.get(CONF_HOUSEHOLD_SIZE), DEFAULT_HOUSEHOLD_SIZE)
         eco_score, eco_score_grade = analytics.eco_score(conso_courant, nb_hab)
 
@@ -884,6 +892,9 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
                 "label_mois_courant": label_courant,
                 "consommation_mois_precedent": conso_precedent,
                 "label_mois_precedent": label_precedent,
+                "consommation_mois_en_cours_m3": conso_mois_en_cours_m3,
+                "jours_ecoules_mois_en_cours": jours_ecoules_mois_en_cours,
+                "cout_mois_en_cours_eur": cout_mois_en_cours_eur,
                 "consommation_annuelle": conso_annuelle,
                 "consommation_cumulee_annee": conso_cumulee_annee,
                 "consommation_n1": conso_mois_n1,

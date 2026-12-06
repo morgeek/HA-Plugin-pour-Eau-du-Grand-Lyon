@@ -90,6 +90,28 @@ def daily_aggregates(daily: list[DailyConsumption]) -> tuple[float | None, float
     return conso_7j, conso_30j
 
 
+def current_month_actual(daily: list[DailyConsumption]) -> tuple[float | None, int | None]:
+    """Retourne (consommation cumulée du mois en cours à ce jour en m³, jours écoulés).
+
+    Contrairement à `consommation_mois_courant` (dernier relevé MENSUEL de
+    l'API, qui porte souvent sur le mois précédent tant que l'API n'a pas
+    encore publié le mois en cours), cette fonction agrège les relevés
+    JOURNALIERS déjà reçus pour le mois civil en cours. Disponible uniquement
+    sur les compteurs communicants Téléo.
+    """
+    now = local_now()
+    prefixe_mois = now.strftime("%Y-%m-")
+    jours_mois = [d for d in daily if str(d.get("date", "")).startswith(prefixe_mois)]
+    if not jours_mois:
+        return None, None
+    try:
+        jours_ecoules = datetime.strptime(str(jours_mois[-1]["date"]), "%Y-%m-%d").day
+    except ValueError:
+        return None, None
+    volume_mois = round(sum(d.get("consommation_m3") or 0.0 for d in jours_mois), 3)
+    return volume_mois, jours_ecoules
+
+
 def trend_and_prediction(
     current: float | None,
     n1: float | None,
@@ -107,18 +129,11 @@ def trend_and_prediction(
 
     tendance = round(((current - n1) / n1) * 100, 1) if n1 and n1 > 0 else None
 
+    volume_mois, jours_ecoules = current_month_actual(daily)
+    if volume_mois is None or jours_ecoules is None:
+        return None, None, tendance
+
     now = local_now()
-    prefixe_mois = now.strftime("%Y-%m-")
-    jours_mois = [d for d in daily if str(d.get("date", "")).startswith(prefixe_mois)]
-    if not jours_mois:
-        return None, None, tendance
-
-    try:
-        jours_ecoules = datetime.strptime(str(jours_mois[-1]["date"]), "%Y-%m-%d").day
-    except ValueError:
-        return None, None, tendance
-
-    volume_mois = sum(d.get("consommation_m3") or 0.0 for d in jours_mois)
     _, jours_total = calendar.monthrange(now.year, now.month)
     pred_conso = round((volume_mois / jours_ecoules) * jours_total, 1)
     return pred_conso, round(pred_conso * tarif, 2), tendance

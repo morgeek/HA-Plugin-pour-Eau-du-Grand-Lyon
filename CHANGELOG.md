@@ -6,6 +6,9 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Corrections
 
+- Les capteurs « Consommation mois courant » et « Coût estimé du mois courant » affichaient en réalité le dernier mois publié par l'API mensuelle, qui peut encore porter sur le mois précédent tant que le mois civil en cours n'a pas été publié (ex. « mois courant » affichant novembre en décembre) : renommés en « dernier mois complet » pour refléter ce qu'ils mesurent réellement.
+- « Coût estimé du mois courant » et « Coût estimé sur 12 mois » oubliaient la part fixe de l'abonnement, sous-estimant le coût réel (ex. 544,55 € de coût annuel estimé contre ~595-607 € réellement facturés) : ils incluent désormais l'abonnement, comme les capteurs « ... (part fixe incluse) », qui deviennent équivalents (conservés, désactivés par défaut, pour compatibilité).
+- Le capteur « Date de prochaine échéance » (`date_echeance`) s'affichait comme « Fin de contrat » (FR) / « Contract end date » (EN), laissant penser à tort que le contrat prend fin à cette date alors qu'il s'agit d'une échéance récurrente (renouvellement) : libellés et icône corrigés en FR et EN.
 - Nettoyage du device legacy (`_async_cleanup_legacy_device`) : remplace `device_registry.async_get_device(...)` (déprécié dans Home Assistant, supprimé en 2027.8.0) par `device_registry.async_get_device_by_identifier(..., entry.entry_id)` tout en conservant un repli compatible avec Home Assistant 2024.11+. Merci à @ardillon42 pour ce correctif externe (#38).
 - L'option « Multiplicateur d'alerte fuite » s'affichait sans libellé ni description (clé brute `leak_multiplier`) : traductions FR/EN ajoutées, et un test vérifie désormais que chaque option est traduite.
 - Une erreur serveur (5xx), réseau ou WAF sur l'endpoint secondaire des interventions planifiées faisait échouer tout le rafraîchissement (nouvelles tentatives puis mode hors-ligne) alors que les contrats avaient été récupérés : elle est désormais ignorée comme prévu pour cette donnée optionnelle.
@@ -21,6 +24,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Ajouts
 
+- **Consommation et coût du mois en cours, à ce jour** : nouveaux capteurs « Consommation du mois en cours (à ce jour) » et « Coût estimé du mois en cours (à ce jour) », calculés à partir des relevés journaliers Téléo déjà reçus pour le mois civil en cours. Comblent le vide entre la fin d'un mois complet et sa publication par l'API mensuelle (compteurs Téléo uniquement).
 - **Mode vacances complété** : le switch mémorise le jour du départ (conservé après redémarrage) et le nouveau `binary_sensor` « Consommation pendant l'absence » passe à ON dès qu'un relevé Téléo publié pour un jour suivant dépasse 1 litre. Il est réévalué immédiatement quand on bascule le switch.
 - **Changement de comportement — sécheresse** : quand VigiEau est activé, « Niveau de sécheresse » reprend le niveau officiel de la commune (nouveaux états `alerte` et `alerte_renforcee`) au lieu de l'heuristique saisonnière, qui reste utilisée si VigiEau est désactivé ou ne répond pas. L'attribut `source` indique l'origine du niveau. Le blueprint « Alerte sécheresse » gère désormais les cinq niveaux, avec leurs libellés.
 - Blueprint « Restriction d'eau officielle (VigiEau) » : notification quand le niveau officiel de la commune change (alerte, alerte renforcée, crise…), avec lien vers l'arrêté.
