@@ -150,10 +150,13 @@
         "name": "Coût (Énergie)"
       },
       "conso_courant": {
-        "name": "Consommation mois courant"
+        "name": "Consommation du dernier mois complet"
       },
       "conso_precedent": {
-        "name": "Consommation mois précédent"
+        "name": "Consommation du mois d'avant"
+      },
+      "conso_mois_en_cours": {
+        "name": "Consommation du mois en cours (à ce jour)"
       },
       "conso_annuelle": {
         "name": "Consommation annuelle"
@@ -165,7 +168,10 @@
         "name": "Consommation (30 derniers jours)"
       },
       "cout_mois": {
-        "name": "Coût estimé du mois courant"
+        "name": "Coût estimé du dernier mois complet"
+      },
+      "cout_mois_en_cours": {
+        "name": "Coût estimé du mois en cours (à ce jour)"
       },
       "cout_annuel": {
         "name": "Coût estimé sur 12 mois"
@@ -183,7 +189,7 @@
         "name": "Statut du contrat"
       },
       "date_echeance": {
-        "name": "Fin de contrat"
+        "name": "Date de prochaine échéance"
       },
       "derniere_facture": {
         "name": "Dernière facture réelle TTC"

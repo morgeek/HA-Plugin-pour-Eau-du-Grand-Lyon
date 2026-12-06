@@ -64,6 +64,39 @@ class EauGrandLyonCoutMoisSensor(_EauGrandLyonBase):
         }
 
 
+class EauGrandLyonCoutMoisEnCoursSensor(_EauGrandLyonBase):
+    """Coût estimé du mois civil en cours, à ce jour (€).
+
+    Basé sur ``consommation_mois_en_cours_m3`` (relevés journaliers Téléo déjà
+    reçus pour le mois civil en cours) ; n'inclut pas la part fixe de
+    l'abonnement, contrairement aux capteurs « Coût estimé ... ».
+    """
+
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_native_unit_of_measurement = "EUR"
+    _attr_translation_key = "cout_mois_en_cours"
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coordinator: EauGrandLyonCoordinator, entry: EauGrandLyonConfigEntry, contract_ref: str) -> None:
+        super().__init__(coordinator, entry, contract_ref)
+        self._attr_unique_id = f"{entry.entry_id}_{contract_ref}_cout_mois_en_cours"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._contract.get("cout_mois_en_cours_eur")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        c = self._contract
+        return {
+            "consommation_m3": c.get("consommation_mois_en_cours_m3"),
+            "jours_écoulés": c.get("jours_ecoules_mois_en_cours"),
+            "tarif_appliqué_eur_m3": c.get("tarif_m3"),
+            "note": "Estimation partielle ; ne comprend pas la part fixe de l'abonnement.",
+        }
+
+
 class EauGrandLyonCoutAnnuelSensor(_EauGrandLyonBase):
     """Coût estimé des 12 derniers mois (€)."""
 

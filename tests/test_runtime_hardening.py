@@ -133,7 +133,7 @@ def test_no_monetary_sensor_declares_measurement_state_class():
             if isinstance(value, type) and getattr(value, "_attr_device_class", None) is SensorDeviceClass.MONETARY:
                 monetary_classes[name] = value
 
-    assert len(monetary_classes) == 12
+    assert len(monetary_classes) == 13
     for name, entity_class in monetary_classes.items():
         assert getattr(entity_class, "_attr_state_class", None) is not SensorStateClass.MEASUREMENT, name
 

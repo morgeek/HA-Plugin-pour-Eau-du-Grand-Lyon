@@ -12,6 +12,7 @@ from custom_components.eau_grand_lyon.api import (
     NetworkError,
     WafBlockedError,
 )
+from custom_components.eau_grand_lyon import analytics
 from custom_components.eau_grand_lyon.analytics import daily_aggregates
 from custom_components.eau_grand_lyon.coordinator import EauGrandLyonCoordinator
 from custom_components.eau_grand_lyon.history import merge_daily_history, merge_monthly_history, sanitize_daily_history
@@ -799,7 +800,8 @@ class TestCoordinatorFetchOrchestration:
         )
 
         assert result["consommation_mois_courant"] == 10.0
-        assert result["cout_mois_courant_eur"] == 40.0
+        # 10 m3 * 4.0 EUR/m3 (variable) + 180/12 (abonnement mensualise) = 55.0
+        assert result["cout_mois_courant_eur"] == 55.0
         assert result["next_bill_date"] == "2026-09-15"
         assert result["index_journalier_dernier"] == 100.5
         assert result["consommation_derniere_heure_m3"] == 0.4
@@ -810,6 +812,48 @@ class TestCoordinatorFetchOrchestration:
         assert result["tranches_annee_reference"] == 2026
         assert result["tranches_consommation_annee"][0]["volume_m3"] == 12.0
         assert result["tranches_consommation_annee"][1]["montant_eur"] == 184.03
+
+    @pytest.mark.asyncio
+    async def test_process_contract_exposes_current_month_to_date_from_daily_readings(self):
+        """`consommation_mois_en_cours_m3` doit refléter le mois CIVIL en cours (relevés
+        journaliers), distinct de `consommation_mois_courant` (dernier relevé MENSUEL de
+        l'API, qui peut porter sur le mois précédent tant que l'API ne l'a pas publié)."""
+        coord = _make_coordinator()
+        coord._entry.options = {}
+        coord._daily_history = {}
+        coord._monthly_history = {}
+        month_start = analytics.local_now().replace(day=1)
+        cycle_api = MagicMock()
+        cycle_api.get_monthly_consumptions = AsyncMock(return_value=[{"mois": 6, "annee": 2026, "consommation": 8.0}])
+        daily = [
+            {"date": month_start.strftime("%Y-%m-%d"), "consommation_m3": 0.5, "index_m3": "100.5"},
+            {
+                "date": (month_start + timedelta(days=1)).strftime("%Y-%m-%d"),
+                "consommation_m3": 0.7,
+                "index_m3": "101.2",
+            },
+        ]
+        cycle_api.get_daily_consumptions = AsyncMock(
+            return_value={"entries": daily, "source": "Produits", "nb_entries": 2, "last_date": daily[-1]["date"]}
+        )
+        cycle_api.get_date_prochaine_facture = AsyncMock(return_value=None)
+        cycle_api.get_point_de_service_etendu = AsyncMock(return_value={})
+        cycle_api.get_alerte_surconsommation = AsyncMock(return_value={})
+        cycle_api.get_consommations_tranches = AsyncMock(return_value={"annee": 2026, "tranches": []})
+        cycle_api.get_courbe_de_charge = AsyncMock(return_value=[])
+        coord._get_real_index = AsyncMock(return_value=None)
+
+        result = await coord._process_contract(
+            cycle_api,
+            {"id": "C1", "reference": "REF1", "teleo_compatible": True},
+            4.0,
+            [],
+            True,
+        )
+
+        assert result["consommation_mois_en_cours_m3"] == 1.2
+        assert result["jours_ecoules_mois_en_cours"] == 2
+        assert result["cout_mois_en_cours_eur"] == round(1.2 * result["tarif_m3"], 2)
 
     @pytest.mark.asyncio
     async def test_process_contract_keeps_consumptions_when_secondary_endpoints_fail(self):
@@ -974,6 +1018,7 @@ class TestBillingModes:
 
         result = coord._calculate_billing({}, None, 10, 18, 18, 4.0)
 
-        assert result["cout_mois_courant_eur"] == 40
+        # 10 m3 * 4.0 EUR/m3 (variable) + 180/12 (abonnement) = 55.0
+        assert result["cout_mois_courant_eur"] == 55
         assert result["cout_reel_mois"] == 55
         assert result["cout_reel_annuel"] == 252

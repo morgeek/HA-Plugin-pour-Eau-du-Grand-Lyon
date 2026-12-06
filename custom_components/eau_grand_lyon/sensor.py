@@ -21,6 +21,7 @@ from .sensors.consumption import (
     EauGrandLyonConsommationAnnuelleSensor,
     EauGrandLyonConsommationSensor,
     EauGrandLyonConsoMoyenne7JSensor,
+    EauGrandLyonMoisEnCoursSensor,
     EauGrandLyonIndexJournalierSensor,
     EauGrandLyonIndexSensor,
     EauGrandLyonYesterdaySensor,
@@ -34,6 +35,7 @@ from .sensors.contract import (
 from .sensors.cost import (
     EauGrandLyonCoutAnnuelSensor,
     EauGrandLyonCoutCumuleSensor,
+    EauGrandLyonCoutMoisEnCoursSensor,
     EauGrandLyonCoutMoisSensor,
     EauGrandLyonCoutReelAnnuelSensor,
     EauGrandLyonCoutReelMoisSensor,
@@ -184,6 +186,8 @@ def _contract_sensor_candidates(
         entities.append(EauGrandLyonConso7JSensor(coordinator, entry, ref))
         entities.append(EauGrandLyonConsoMoyenne7JSensor(coordinator, entry, ref))
         entities.append(EauGrandLyonConso30JSensor(coordinator, entry, ref))
+        entities.append(EauGrandLyonMoisEnCoursSensor(coordinator, entry, ref))
+        entities.append(EauGrandLyonCoutMoisEnCoursSensor(coordinator, entry, ref))
         # ── Coûts estimés ─────────────────────────────────────────────
     entities.append(EauGrandLyonCoutMoisSensor(coordinator, entry, ref))
     entities.append(EauGrandLyonCoutAnnuelSensor(coordinator, entry, ref))

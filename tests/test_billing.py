@@ -5,11 +5,13 @@ import pytest
 from custom_components.eau_grand_lyon.billing import (
     OFFICIAL_2026_OTHER_VARIABLE_TTC_M3,
     OFFICIAL_2026_TIER_2_TOTAL_TTC_M3,
+    build_billing_data,
     effective_invoice_rate,
     linear_estimate,
     official_2026_estimate,
     official_2026_subscription,
 )
+from custom_components.eau_grand_lyon.const import TARIFF_MODE_MANUAL, TARIFF_MODE_OFFICIAL_2026
 
 
 def test_anonymized_real_invoice_reference_totals_328_42():
@@ -80,3 +82,58 @@ def test_invalid_volume_type_is_safely_zeroed():
 )
 def test_subscription_uses_meter_diameter_with_explicit_fallback(calibre, amount, source):
     assert official_2026_subscription(calibre) == (amount, source)
+
+
+# ── Régression : cout_mois_courant_eur / cout_annuel_eur incluent l'abonnement ──
+# (sans quoi le coût affiché par défaut -- capteurs "Coût estimé..." -- sous-estime
+# la facture réelle, qui inclut toujours la part fixe.)
+
+
+def test_build_billing_data_manual_mode_includes_subscription_in_default_cost_fields():
+    result = build_billing_data(
+        TARIFF_MODE_MANUAL,
+        {},
+        None,
+        10.0,
+        120.0,
+        60.0,
+        4.0,
+        180.0,
+    )
+    # 10 m3 * 4.0 EUR/m3 + 180/12 EUR (abonnement mensualisé) = 55.0
+    assert result["cout_mois_courant_eur"] == 55.0
+    # 120 m3 * 4.0 EUR/m3 + 180 EUR (abonnement annuel) = 660.0
+    assert result["cout_annuel_eur"] == 660.0
+    # Les capteurs "Coût estimé..." et "...(part fixe incluse)" doivent désormais
+    # exposer la même valeur : il n'y a plus qu'une seule bonne réponse.
+    assert result["cout_mois_courant_eur"] == result["cout_reel_mois"]
+    assert result["cout_annuel_eur"] == result["cout_reel_annuel"]
+
+
+def test_build_billing_data_official_2026_mode_includes_subscription_in_default_cost_fields():
+    result = build_billing_data(
+        TARIFF_MODE_OFFICIAL_2026,
+        {"calibre_compteur": "DN15"},
+        None,
+        10.0,
+        120.0,
+        60.0,
+        4.0,
+        0.0,
+    )
+    assert result["cout_mois_courant_eur"] == result["cout_reel_mois"]
+    assert result["cout_annuel_eur"] == result["cout_reel_annuel"]
+
+
+def test_build_billing_data_cout_mois_courant_eur_is_none_without_current_consumption():
+    result = build_billing_data(
+        TARIFF_MODE_MANUAL,
+        {},
+        None,
+        None,
+        120.0,
+        60.0,
+        4.0,
+        180.0,
+    )
+    assert result["cout_mois_courant_eur"] is None

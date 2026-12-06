@@ -144,10 +144,13 @@
         "name": "Cost (Energy)"
       },
       "conso_courant": {
-        "name": "Current month consumption"
+        "name": "Latest complete month consumption"
       },
       "conso_precedent": {
-        "name": "Previous month consumption"
+        "name": "Consumption for the month before that"
+      },
+      "conso_mois_en_cours": {
+        "name": "Current month consumption (to date)"
       },
       "conso_annuelle": {
         "name": "Annual consumption"
@@ -175,7 +178,10 @@
         }
       },
       "cout_mois": {
-        "name": "Estimated current month cost"
+        "name": "Estimated cost — latest complete month"
+      },
+      "cout_mois_en_cours": {
+        "name": "Estimated current month cost (to date)"
       },
       "cout_annuel": {
         "name": "Estimated rolling 12-month cost"
@@ -193,7 +199,7 @@
         "name": "Contract status"
       },
       "date_echeance": {
-        "name": "Contract end date"
+        "name": "Next due date"
       },
       "derniere_facture": {
         "name": "Latest real invoice (incl. tax)"

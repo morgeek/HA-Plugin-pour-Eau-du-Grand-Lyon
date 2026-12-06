@@ -340,6 +340,46 @@ def test_trend_and_prediction_uses_current_month_daily_entries() -> None:
     assert tendance == 100.0
 
 
+def test_current_month_actual_sums_daily_entries_for_current_month() -> None:
+    now = analytics.local_now()
+    month_start = now.replace(day=1)
+    daily = [
+        {"date": (month_start - timedelta(days=1)).strftime("%Y-%m-%d"), "consommation_m3": 9.0},
+        {"date": month_start.strftime("%Y-%m-%d"), "consommation_m3": 0.2},
+        {"date": (month_start + timedelta(days=1)).strftime("%Y-%m-%d"), "consommation_m3": 1.0},
+    ]
+
+    volume, jours_ecoules = analytics.current_month_actual(daily)
+
+    # Seules les 2 entrées du mois en cours comptent (9.0, la veille, est exclue).
+    assert volume == 1.2
+    assert jours_ecoules == 2
+
+
+def test_current_month_actual_returns_none_without_current_month_entries() -> None:
+    assert analytics.current_month_actual([]) == (None, None)
+    assert analytics.current_month_actual([{"date": "2020-01-01", "consommation_m3": 9.0}]) == (None, None)
+
+
+def test_current_month_actual_returns_none_on_unparseable_date() -> None:
+    now = analytics.local_now()
+    prefixe = now.strftime("%Y-%m-")
+    assert analytics.current_month_actual([{"date": f"{prefixe}bad", "consommation_m3": 1.0}]) == (None, None)
+
+
+def test_current_month_actual_backs_trend_and_prediction() -> None:
+    """trend_and_prediction doit extrapoler exactement le cumul retourné par current_month_actual."""
+    now = analytics.local_now()
+    month_start = now.replace(day=1)
+    days_in_month = calendar.monthrange(now.year, now.month)[1]
+    daily = [{"date": month_start.strftime("%Y-%m-%d"), "consommation_m3": 0.2}]
+
+    volume, jours_ecoules = analytics.current_month_actual(daily)
+    pred, _cost, _tendance = analytics.trend_and_prediction(12.0, 6.0, daily, 4.0)
+
+    assert pred == round((volume / jours_ecoules) * days_in_month, 1)
+
+
 def test_trend_and_prediction_uses_lyon_date_at_month_boundary() -> None:
     # 1er novembre 00:30 à Lyon = 31 octobre 23:30 UTC : le mois courant est novembre.
     lyon_now = datetime(2026, 11, 1, 0, 30, tzinfo=analytics.LOCAL_TZ)
