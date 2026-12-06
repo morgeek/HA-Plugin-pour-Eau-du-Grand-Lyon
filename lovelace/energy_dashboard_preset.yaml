@@ -19,7 +19,7 @@ views:
               icon: true
               legend: false
           - type: custom:mini-graph-card
-            entity: sensor.eau_du_grand_lyon_consommation_mois_courant
+            entity: sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet
             name: Ce mois
             icon: mdi:calendar-month
             line_color: "#1E90FF"
@@ -28,7 +28,7 @@ views:
               icon: true
               legend: false
           - type: custom:mini-graph-card
-            entity: sensor.eau_du_grand_lyon_cout_estime_du_mois_courant
+            entity: sensor.eau_du_grand_lyon_cout_estime_du_dernier_mois_complet
             name: Coût estimé
             icon: mdi:currency-eur
             line_color: "#FF6B35"
@@ -116,10 +116,10 @@ views:
           - entity: sensor.eau_du_grand_lyon_consommation_annuelle
             name: Annuelle (12 mois)
             icon: mdi:water-sync
-          - entity: sensor.eau_du_grand_lyon_consommation_mois_courant
+          - entity: sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet
             name: Mois courant
             icon: mdi:water
-          - entity: sensor.eau_du_grand_lyon_consommation_mois_precedent
+          - entity: sensor.eau_du_grand_lyon_consommation_du_mois_d_avant
             name: Mois précédent
             icon: mdi:water-outline
           - entity: sensor.eau_du_grand_lyon_consommation_moyenne_7j

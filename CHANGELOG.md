@@ -6,7 +6,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Corrections
 
-- Les capteurs « Consommation mois courant » et « Coût estimé du mois courant » affichaient en réalité le dernier mois publié par l'API mensuelle, qui peut encore porter sur le mois précédent tant que le mois civil en cours n'a pas été publié (ex. « mois courant » affichant novembre en décembre) : renommés en « dernier mois complet » pour refléter ce qu'ils mesurent réellement.
+- Les capteurs « Consommation mois courant » et « Coût estimé du mois courant » affichaient en réalité le dernier mois publié par l'API mensuelle, qui peut encore porter sur le mois précédent tant que le mois civil en cours n'a pas été publié (ex. « mois courant » affichant novembre en décembre) : renommés en « dernier mois complet » pour refléter ce qu'ils mesurent réellement. Les installations existantes conservent leur `entity_id` actuel (stable une fois créé) ; seul un nouvel appairage générerait le nouvel identifiant.
 - « Coût estimé du mois courant » et « Coût estimé sur 12 mois » oubliaient la part fixe de l'abonnement, sous-estimant le coût réel (ex. 544,55 € de coût annuel estimé contre ~595-607 € réellement facturés) : ils incluent désormais l'abonnement, comme les capteurs « ... (part fixe incluse) », qui deviennent équivalents (conservés, désactivés par défaut, pour compatibilité).
 - Le capteur « Date de prochaine échéance » (`date_echeance`) s'affichait comme « Fin de contrat » (FR) / « Contract end date » (EN), laissant penser à tort que le contrat prend fin à cette date alors qu'il s'agit d'une échéance récurrente (renouvellement) : libellés et icône corrigés en FR et EN.
 - Nettoyage du device legacy (`_async_cleanup_legacy_device`) : remplace `device_registry.async_get_device(...)` (déprécié dans Home Assistant, supprimé en 2027.8.0) par `device_registry.async_get_device_by_identifier(..., entry.entry_id)` tout en conservant un repli compatible avec Home Assistant 2024.11+. Merci à @ardillon42 pour ce correctif externe (#38).
@@ -43,6 +43,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Maintenance
 
+- Correctif de test : `tests_ha/` et la documentation (README, exemples lovelace) suivent le nouvel `entity_id` généré par le renommage des capteurs « dernier mois complet » / « mois d'avant » (conséquence du retour terrain, voir Corrections).
 - Correctif de test : `tests_ha/` simule désormais l'appel réseau `consommationsTranches` (nouveauté tranches tarifaires), qui n'était pas simulé et faisait échouer le setup complet dans le job « Intégration HA réelle ».
 - CI : le workflow `tests.yaml` déclare désormais `permissions: contents: read` (principe du moindre privilège pour le `GITHUB_TOKEN`), relevé par CodeQL.
 - Nouvelle suite `tests_ha/` exécutée dans un vrai Home Assistant 2026.8.1 (`pytest-homeassistant-custom-component`) : setup complet, existence de chaque `entity_id` cité dans la documentation, statistiques dans un vrai Recorder, déchargement et suppression, chargement de chaque blueprint ; nouveau job CI « Intégration HA réelle ».

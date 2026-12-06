@@ -364,7 +364,7 @@ Exemple de carte Lovelace pour afficher votre consommation :
 type: vertical-stack
 cards:
   - type: gauge
-    entity: sensor.eau_du_grand_lyon_consommation_mois_courant
+    entity: sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet
     min: 0
     max: 20
     unit: m³
@@ -373,7 +373,7 @@ cards:
   - type: entities
     entities:
       - entity: sensor.eau_du_grand_lyon_consommation_7_derniers_jours
-      - entity: sensor.eau_du_grand_lyon_cout_estime_du_mois_courant
+      - entity: sensor.eau_du_grand_lyon_cout_estime_du_dernier_mois_complet
       - entity: sensor.eau_du_grand_lyon_eco_score_m3_pers_mois
       - entity: binary_sensor.eau_du_grand_lyon_alerte_surconsommation_mensuelle_heuristique
 ```
@@ -401,7 +401,7 @@ action:
 Créez un template pour afficher une estimation personnalisée :
 
 ```jinja2
-{% set consumption = states('sensor.eau_du_grand_lyon_consommation_mois_courant') | float(0) %}
+{% set consumption = states('sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet') | float(0) %}
 {# Ordres de grandeur pour un foyer : environ 4 à 5 m³ par personne et par mois #}
 {% if consumption < 5 %}
   💚 Très économe ({{ consumption }} m³)
