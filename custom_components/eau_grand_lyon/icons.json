@@ -5,6 +5,7 @@
       "index_journalier": { "default": "mdi:counter" },
       "conso_courant": { "default": "mdi:water" },
       "conso_precedent": { "default": "mdi:water-outline" },
+      "conso_mois_en_cours": { "default": "mdi:water-clock" },
       "conso_annuelle": { "default": "mdi:water-sync" },
       "conso_7j": { "default": "mdi:water-sync" },
       "conso_30j": { "default": "mdi:water-sync" },
@@ -14,13 +15,14 @@
       "energy_water": { "default": "mdi:water-percent" },
       "energy_cost": { "default": "mdi:currency-eur" },
       "cout_mois": { "default": "mdi:currency-eur" },
+      "cout_mois_en_cours": { "default": "mdi:cash-clock" },
       "cout_annuel": { "default": "mdi:trending-down" },
       "cout_cumule": { "default": "mdi:currency-eur" },
       "economie": { "default": "mdi:trending-down" },
       "cout_reel_mois": { "default": "mdi:receipt-text-check" },
       "cout_reel_annuel": { "default": "mdi:receipt-text-outline" },
       "statut": { "default": "mdi:file-document-check" },
-      "date_echeance": { "default": "mdi:calendar-end" },
+      "date_echeance": { "default": "mdi:calendar-sync" },
       "prochaine_facture": { "default": "mdi:calendar-text" },
       "prochaine_releve": { "default": "mdi:counter" },
       "trend": { "default": "mdi:trending-up" },
@@ -36,7 +38,6 @@
       "global_conso": { "default": "mdi:water-group" },
       "global_cost": { "default": "mdi:cash-multiple" },
       "global_prediction": { "default": "mdi:cash-clock" },
-      "water_hardness": { "default": "mdi:water-opacity" },
       "water_hardness_live": { "default": "mdi:water-opacity" },
       "nitrates": { "default": "mdi:flask" },
       "chlore": { "default": "mdi:water-plus" },
@@ -54,7 +55,13 @@
       "pfas_maximum": { "default": "mdi:molecule" },
       "vigieau": { "default": "mdi:water-alert" },
       "seuil_surconso_jour": { "default": "mdi:water-alert-outline" },
-      "seuil_surconso_mois": { "default": "mdi:water-alert-outline" }
+      "seuil_surconso_mois": { "default": "mdi:water-alert-outline" },
+      "tranche_1_volume": { "default": "mdi:water-outline" },
+      "tranche_1_prix": { "default": "mdi:currency-eur" },
+      "tranche_1_montant": { "default": "mdi:currency-eur" },
+      "tranche_2_volume": { "default": "mdi:water-outline" },
+      "tranche_2_prix": { "default": "mdi:currency-eur" },
+      "tranche_2_montant": { "default": "mdi:currency-eur" }
     },
     "binary_sensor": {
       "leak_alert": { "default": "mdi:water-alert" },
@@ -67,7 +74,8 @@
       "surconso_jour": { "default": "mdi:water-alert" },
       "surconso_mois": { "default": "mdi:water-alert" },
       "warsmann_eligibility": { "default": "mdi:scale-balance" },
-      "pfas_conform": { "default": "mdi:water-check" }
+      "pfas_conform": { "default": "mdi:water-check" },
+      "vacation_alert": { "default": "mdi:home-outline", "state": { "on": "mdi:home-alert" } }
     },
     "button": {
       "download_invoice": { "default": "mdi:file-download" }

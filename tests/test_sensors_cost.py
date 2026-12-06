@@ -2,10 +2,9 @@
 
 from unittest.mock import MagicMock
 
-import pytest
-
 from custom_components.eau_grand_lyon.sensors.cost import (
     EauGrandLyonCoutCumuleSensor,
+    EauGrandLyonCoutMoisEnCoursSensor,
     EauGrandLyonEconomieSensor,
     EauGrandLyonCoutReelMoisSensor,
     EauGrandLyonCoutReelAnnuelSensor,
@@ -198,6 +197,30 @@ def test_monetary_sensors_never_use_total_increasing():
     assert monetary, "expected at least one monetary sensor"
     for name, cls in monetary:
         state_class = getattr(cls, "_attr_state_class", None)
-        assert (
-            state_class is not SensorStateClass.TOTAL_INCREASING
-        ), f"{name} uses TOTAL_INCREASING with MONETARY device_class"
+        assert state_class is not SensorStateClass.TOTAL_INCREASING, (
+            f"{name} uses TOTAL_INCREASING with MONETARY device_class"
+        )
+
+
+# ── EauGrandLyonCoutMoisEnCoursSensor ────────────────────────────────────────
+
+
+class TestCoutMoisEnCoursSensor:
+    def test_normal(self):
+        s = _make_sensor(
+            EauGrandLyonCoutMoisEnCoursSensor,
+            {
+                "cout_mois_en_cours_eur": 4.8,
+                "consommation_mois_en_cours_m3": 1.2,
+                "jours_ecoules_mois_en_cours": 6,
+                "tarif_m3": 4.0,
+            },
+        )
+        assert s.native_value == 4.8
+        attrs = s.extra_state_attributes
+        assert attrs["consommation_m3"] == 1.2
+        assert attrs["jours_écoulés"] == 6
+
+    def test_missing_returns_none(self):
+        s = _make_sensor(EauGrandLyonCoutMoisEnCoursSensor, {})
+        assert s.native_value is None

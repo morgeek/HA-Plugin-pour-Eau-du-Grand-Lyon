@@ -7,6 +7,7 @@ import logging
 import os
 from pathlib import Path
 from collections.abc import Iterator
+from typing import cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -27,6 +28,7 @@ from .const import (
     TARIFF_MODE_MANUAL,
 )
 from .coordinator import EauGrandLyonCoordinator
+from .history import async_remove_entry_stores
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,8 +82,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EauGrandLyonConfigEntry)
         await coordinator.async_initialize()
         await coordinator.async_config_entry_first_refresh()
     except Exception:
-        # Le coordinator possède sa propre ClientSession ; sans fermeture ici,
-        # chaque tentative de setup échouée (ConfigEntryNotReady, reauth) en fuit une.
+        # Révoque le jeton obtenu pendant cette tentative ; la session dédiée est
+        # détachée par Home Assistant après un setup en échec.
         await coordinator.async_close()
         raise
 
@@ -141,6 +143,18 @@ def _async_reenable_formerly_disabled_defaults(hass: HomeAssistant, entry: EauGr
     return reenabled
 
 
+def _get_device_by_identifier(
+    device_registry: dr.DeviceRegistry,
+    identifier: tuple[str, str],
+    config_entry_id: str,
+) -> dr.DeviceEntry | None:
+    """Lookup a device by identifier using the config-entry-scoped HA API when available."""
+    modern_lookup = getattr(device_registry, "async_get_device_by_identifier", None)
+    if callable(modern_lookup):
+        return cast("dr.DeviceEntry | None", modern_lookup(identifier, config_entry_id))
+    return device_registry.async_get_device(identifiers={identifier})
+
+
 def _async_cleanup_legacy_device(hass: HomeAssistant, entry: EauGrandLyonConfigEntry) -> bool:
     """Remove the exact legacy account device only when it is demonstrably orphaned.
 
@@ -155,7 +169,7 @@ def _async_cleanup_legacy_device(hass: HomeAssistant, entry: EauGrandLyonConfigE
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
     legacy_identifier = (DOMAIN, entry.entry_id)
-    legacy_device = device_registry.async_get_device(identifiers={legacy_identifier})
+    legacy_device = _get_device_by_identifier(device_registry, legacy_identifier, entry.entry_id)
     if legacy_device is None or legacy_device.identifiers != {legacy_identifier}:
         return False
 
@@ -176,7 +190,7 @@ def _async_cleanup_legacy_device(hass: HomeAssistant, entry: EauGrandLyonConfigE
     current_devices = []
     for contract_ref in contracts:
         current_identifier = (DOMAIN, f"{entry.entry_id}_{contract_ref}")
-        current_device = device_registry.async_get_device(identifiers={current_identifier})
+        current_device = _get_device_by_identifier(device_registry, current_identifier, entry.entry_id)
         if current_device is None:
             _LOGGER.debug("Deferring legacy device cleanup: contract device %s is not registered", current_identifier)
             return False
@@ -425,6 +439,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: EauGrandLyonConfigEntry
         await entry.runtime_data.async_close()
 
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: EauGrandLyonConfigEntry) -> None:
+    """Supprime les caches `.storage` de l'entrée quand l'intégration est supprimée.
+
+    Sans ce nettoyage, l'historique de consommation, les références de contrat et
+    les factures mises en cache restaient sur disque après la suppression.
+    """
+    await async_remove_entry_stores(hass, entry.entry_id)
 
 
 async def _async_update_options(hass: HomeAssistant, entry: EauGrandLyonConfigEntry) -> None:

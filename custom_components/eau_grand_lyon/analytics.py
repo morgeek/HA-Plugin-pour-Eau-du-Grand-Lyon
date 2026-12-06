@@ -10,7 +10,7 @@ from __future__ import annotations
 import calendar
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -25,6 +25,8 @@ CO2_KG_PER_M3 = 0.52
 LIMESCALE_ALERT_G = 100000
 # Plancher de l'heuristique de pic journalier (500 L/j) contre les faux positifs.
 LEAK_MIN_DAILY_M3 = 0.5
+# Mode vacances : au-delà de 1 litre consommé pendant l'absence, l'alerte est levée.
+VACATION_ALERT_M3 = 0.001
 # Fuseau des dates publiées par Eau du Grand Lyon (relevés journaliers, mois, années).
 LOCAL_TZ = ZoneInfo("Europe/Paris")
 
@@ -88,6 +90,28 @@ def daily_aggregates(daily: list[DailyConsumption]) -> tuple[float | None, float
     return conso_7j, conso_30j
 
 
+def current_month_actual(daily: list[DailyConsumption]) -> tuple[float | None, int | None]:
+    """Retourne (consommation cumulée du mois en cours à ce jour en m³, jours écoulés).
+
+    Contrairement à `consommation_mois_courant` (dernier relevé MENSUEL de
+    l'API, qui porte souvent sur le mois précédent tant que l'API n'a pas
+    encore publié le mois en cours), cette fonction agrège les relevés
+    JOURNALIERS déjà reçus pour le mois civil en cours. Disponible uniquement
+    sur les compteurs communicants Téléo.
+    """
+    now = local_now()
+    prefixe_mois = now.strftime("%Y-%m-")
+    jours_mois = [d for d in daily if str(d.get("date", "")).startswith(prefixe_mois)]
+    if not jours_mois:
+        return None, None
+    try:
+        jours_ecoules = datetime.strptime(str(jours_mois[-1]["date"]), "%Y-%m-%d").day
+    except ValueError:
+        return None, None
+    volume_mois = round(sum(d.get("consommation_m3") or 0.0 for d in jours_mois), 3)
+    return volume_mois, jours_ecoules
+
+
 def trend_and_prediction(
     current: float | None,
     n1: float | None,
@@ -105,18 +129,11 @@ def trend_and_prediction(
 
     tendance = round(((current - n1) / n1) * 100, 1) if n1 and n1 > 0 else None
 
+    volume_mois, jours_ecoules = current_month_actual(daily)
+    if volume_mois is None or jours_ecoules is None:
+        return None, None, tendance
+
     now = local_now()
-    prefixe_mois = now.strftime("%Y-%m-")
-    jours_mois = [d for d in daily if str(d.get("date", "")).startswith(prefixe_mois)]
-    if not jours_mois:
-        return None, None, tendance
-
-    try:
-        jours_ecoules = datetime.strptime(str(jours_mois[-1]["date"]), "%Y-%m-%d").day
-    except ValueError:
-        return None, None, tendance
-
-    volume_mois = sum(d.get("consommation_m3") or 0.0 for d in jours_mois)
     _, jours_total = calendar.monthrange(now.year, now.month)
     pred_conso = round((volume_mois / jours_ecoules) * jours_total, 1)
     return pred_conso, round(pred_conso * tarif, 2), tendance
@@ -268,3 +285,23 @@ def drought_level() -> str:
     """Niveau de sécheresse (heuristique calendaire). Valeurs = clés ENUM traduites."""
     current_month = local_now().month
     return "vigilance" if 6 <= current_month <= 9 else "normal"
+
+
+def consumption_after(daily: list[DailyConsumption], since: date) -> tuple[float, int]:
+    """Volume consommé (m³) et nombre de journées publiées strictement après `since`.
+
+    La journée `since` elle-même est exclue : c'est le jour du départ, dont la
+    consommation avant de partir ne doit pas déclencher d'alerte.
+    """
+    volume = 0.0
+    published_days = 0
+    for entry in daily:
+        try:
+            day = date.fromisoformat(str(entry.get("date", ""))[:10])
+            value = float(entry.get("consommation_m3") or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if day > since:
+            published_days += 1
+            volume += value
+    return round(volume, 3), published_days

@@ -106,6 +106,11 @@ def _rich_contract() -> dict:
         "derniere_conso_jour_m3": 1.4,
         "surconso_jour_depassee": True,
         "surconso_mois_depassee": True,
+        "tranches_annee_reference": 2026,
+        "tranches_consommation_annee": [
+            {"numero": 1, "volume_m3": 12.0, "prix_eur_m3": 0.0, "montant_eur": 0.0},
+            {"numero": 2, "volume_m3": 142.0, "prix_eur_m3": 1.296, "montant_eur": 184.03},
+        ],
     }
 
 
@@ -196,9 +201,20 @@ def test_global_sensor_behavior_states_and_outage_payloads():
     coordinator.data = {}
     assert health.native_value == "unknown"
 
-    for level, icon in (("normal", "mdi:water-check"), ("crise", "mdi:water-alert"), ("vigilance", "mdi:water-remove")):
+    for level, icon in (
+        ("normal", "mdi:water-check"),
+        ("vigilance", "mdi:water-remove"),
+        ("alerte", "mdi:water-remove"),
+        ("alerte_renforcee", "mdi:water-alert"),
+        ("crise", "mdi:water-alert"),
+    ):
         coordinator.data = {"drought_level": level}
         assert EauGrandLyonDroughtSensor(coordinator, entry).icon == icon
+
+    coordinator.data = {"drought_level": "crise", "drought_source": "vigieau"}
+    assert EauGrandLyonDroughtSensor(coordinator, entry).extra_state_attributes["source"].startswith("VigiEau")
+    coordinator.data = {"drought_level": "vigilance", "drought_source": "heuristique"}
+    assert EauGrandLyonDroughtSensor(coordinator, entry).extra_state_attributes["source"].startswith("Heuristique")
 
     coordinator.data = {"prochaine_coupure": {"date_debut": "invalid"}, "interruptions": []}
     assert EauGrandLyonNextOutageSensor(coordinator, entry).native_value is None

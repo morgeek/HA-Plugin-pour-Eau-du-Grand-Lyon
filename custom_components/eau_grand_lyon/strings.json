@@ -111,7 +111,8 @@
           "water_quality_commune": "Commune (qualité de l'eau Hub'Eau)",
           "pfas_enabled": "Activer les données PFAS publiques (expérimental)",
           "vigieau_enabled": "Activer le niveau officiel VigiEau (expérimental)",
-          "subscription_annual": "💶 Part fixe manuelle (€/an)"
+          "subscription_annual": "💶 Part fixe manuelle (€/an)",
+          "leak_multiplier": "Multiplicateur d'alerte fuite"
         },
         "data_description": {
           "tariff_mode": "La dernière facture utilise son montant TTC réel par m³. La grille 2026 applique les tranches officielles et l'abonnement correspondant au diamètre du compteur. Les modes manuel et dynamique préservent les réglages personnalisés.",
@@ -125,7 +126,8 @@
           "water_quality_commune": "Nom exact de la commune pour les analyses réglementaires Hub'Eau (ex. LYON, VILLEURBANNE). Sans commune, les données de qualité restent indisponibles.",
           "pfas_enabled": "Interroge au maximum une fois par jour le widget public Eau du Grand Lyon pour la commune configurée.",
           "vigieau_enabled": "Interroge au maximum une fois par jour l'API publique officielle VigiEau pour la commune configurée.",
-          "subscription_annual": "Utilisée uniquement en modes manuel et dynamique. Le mode Grille officielle choisit automatiquement la part fixe selon le calibre. À titre indicatif, un DN15 vaut {subscription_example} € TTC/an dans la grille 2026."
+          "subscription_annual": "Utilisée uniquement en modes manuel et dynamique. Le mode Grille officielle choisit automatiquement la part fixe selon le calibre. À titre indicatif, un DN15 vaut {subscription_example} € TTC/an dans la grille 2026.",
+          "leak_multiplier": "Seuil des alertes heuristiques : une alerte est levée quand la consommation dépasse ce multiple de la référence (mois précédent ou moyenne 7 jours). Entre 1,5 et 10 ; 2 par défaut."
         }
       }
     }
@@ -178,10 +180,13 @@
         "name": "Coût (Énergie)"
       },
       "conso_courant": {
-        "name": "Consommation mois courant"
+        "name": "Consommation du dernier mois complet"
       },
       "conso_precedent": {
-        "name": "Consommation mois précédent"
+        "name": "Consommation du mois d'avant"
+      },
+      "conso_mois_en_cours": {
+        "name": "Consommation du mois en cours (à ce jour)"
       },
       "conso_annuelle": {
         "name": "Consommation annuelle"
@@ -193,7 +198,10 @@
         "name": "Consommation 30 jours"
       },
       "cout_mois": {
-        "name": "Coût estimé du mois courant"
+        "name": "Coût estimé du dernier mois complet"
+      },
+      "cout_mois_en_cours": {
+        "name": "Coût estimé du mois en cours (à ce jour)"
       },
       "cout_annuel": {
         "name": "Coût estimé sur 12 mois"
@@ -276,6 +284,8 @@
         "state": {
           "normal": "Normal",
           "vigilance": "Vigilance",
+          "alerte": "Alerte",
+          "alerte_renforcee": "Alerte renforcée",
           "crise": "Crise"
         }
       },
@@ -350,7 +360,32 @@
         "name": "PFAS — valeur maximale"
       },
       "vigieau": {
-        "name": "Niveau officiel VigiEau"
+        "name": "Niveau officiel VigiEau",
+        "state": {
+          "normal": "Pas de restriction",
+          "vigilance": "Vigilance",
+          "alerte": "Alerte",
+          "alerte_renforcee": "Alerte renforcée",
+          "crise": "Crise"
+        }
+      },
+      "tranche_1_volume": {
+        "name": "Tranche 1 — volume"
+      },
+      "tranche_1_prix": {
+        "name": "Tranche 1 — prix au m³"
+      },
+      "tranche_1_montant": {
+        "name": "Tranche 1 — montant"
+      },
+      "tranche_2_volume": {
+        "name": "Tranche 2 — volume"
+      },
+      "tranche_2_prix": {
+        "name": "Tranche 2 — prix au m³"
+      },
+      "tranche_2_montant": {
+        "name": "Tranche 2 — montant"
       }
     },
     "button": {
@@ -404,6 +439,9 @@
       },
       "pfas_conform": {
         "name": "Eau conforme PFAS"
+      },
+      "vacation_alert": {
+        "name": "Consommation pendant l'absence"
       }
     }
   }

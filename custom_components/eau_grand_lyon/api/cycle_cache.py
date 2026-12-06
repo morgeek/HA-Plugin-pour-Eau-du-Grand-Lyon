@@ -91,3 +91,9 @@ class CycleCachedApi:
             dict[str, Any] | None,
             await self._cached("get_derniere_releve_siamm", contract_id),
         )
+
+    async def get_consommations_tranches(self, contract_id: str, annee: int) -> dict[str, Any]:
+        return cast(
+            dict[str, Any],
+            await self._cached("get_consommations_tranches", contract_id, annee=annee),
+        )

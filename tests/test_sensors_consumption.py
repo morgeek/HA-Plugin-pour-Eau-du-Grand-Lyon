@@ -11,6 +11,7 @@ from custom_components.eau_grand_lyon.sensors.consumption import (
     EauGrandLyonConsoMoyenne7JSensor,
     EauGrandLyonCompatibilitySensor,
     EauGrandLyonConsoAnnuelleRefSensor,
+    EauGrandLyonMoisEnCoursSensor,
 )
 
 
@@ -223,3 +224,31 @@ class TestConsoAnnuelleRefSensor:
 
     def test_disabled_by_default(self):
         assert EauGrandLyonConsoAnnuelleRefSensor._attr_entity_registry_enabled_default is False
+
+
+# ── EauGrandLyonMoisEnCoursSensor ────────────────────────────────────────────
+
+
+class TestMoisEnCoursSensor:
+    def test_normal(self):
+        s = _make_sensor(
+            EauGrandLyonMoisEnCoursSensor,
+            {"consommation_mois_en_cours_m3": 1.2, "jours_ecoules_mois_en_cours": 6},
+        )
+        assert s.native_value == 1.2
+        assert s.extra_state_attributes["jours_écoulés"] == 6
+
+    def test_missing_returns_none(self):
+        s = _make_sensor(EauGrandLyonMoisEnCoursSensor, {})
+        assert s.native_value is None
+
+    def test_enabled_by_default(self):
+        # Contrairement aux capteurs de prédiction, c'est une donnée observée
+        # (pas une estimation) : comme Conso 7j/30j, elle doit être visible
+        # par défaut pour combler le vide signalé entre les relevés mensuels.
+        assert getattr(EauGrandLyonMoisEnCoursSensor, "_attr_entity_registry_enabled_default", True) is True
+
+    def test_measurement_state_class_not_total_increasing(self):
+        from homeassistant.components.sensor import SensorStateClass
+
+        assert EauGrandLyonMoisEnCoursSensor._attr_state_class is SensorStateClass.MEASUREMENT

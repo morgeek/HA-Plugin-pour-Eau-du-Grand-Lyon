@@ -82,7 +82,7 @@ class EauGrandLyonIndexJournalierSensor(_EauGrandLyonBase):
             "source_donnee": c.get("daily_source", "Inconnue"),
             "nb_jours": c.get("daily_nb_entries", 0),
             "note": (
-                "Index lu dans les données journalières Téléo. " "Unavailable si le compteur ne transmet pas l'index."
+                "Index lu dans les données journalières Téléo. Unavailable si le compteur ne transmet pas l'index."
             ),
         }
 
@@ -160,6 +160,44 @@ class EauGrandLyonConsommationSensor(_EauGrandLyonBase):
         attrs["historique"] = [{"période": e["label"], "consommation_m3": e["consommation_m3"]} for e in consos_capped]
         attrs["nb_mois_disponibles"] = len(consos)
         return attrs
+
+
+class EauGrandLyonMoisEnCoursSensor(_EauGrandLyonBase):
+    """Consommation réelle du mois civil en cours, à ce jour (m³).
+
+    Calculée à partir des relevés journaliers Téléo déjà reçus pour le mois
+    civil en cours. Contrairement à « Consommation du dernier mois complet »
+    (``conso_courant``), qui reflète le dernier relevé MENSUEL publié par
+    l'API et peut donc encore porter sur le mois précédent, ce capteur
+    s'appuie sur les données journalières et reflète le mois réellement en
+    cours, même partiel.
+    """
+
+    # Valeur partielle qui repart de zéro chaque mois civil : MEASUREMENT,
+    # pas TOTAL_INCREASING (même raisonnement que « mois précédent » ci-dessus).
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "m³"
+    _attr_translation_key = "conso_mois_en_cours"
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coordinator: EauGrandLyonCoordinator, entry: EauGrandLyonConfigEntry, contract_ref: str) -> None:
+        super().__init__(coordinator, entry, contract_ref)
+        self._attr_unique_id = f"{entry.entry_id}_{contract_ref}_conso_mois_en_cours"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._contract.get("consommation_mois_en_cours_m3")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        c = self._contract
+        return {
+            "jours_écoulés": c.get("jours_ecoules_mois_en_cours"),
+            "note": (
+                "Cumul des relevés journaliers Téléo déjà reçus pour le mois civil en cours. "
+                "Indisponible sur les compteurs non communicants."
+            ),
+        }
 
 
 class EauGrandLyonConsommationAnnuelleSensor(_EauGrandLyonBase):

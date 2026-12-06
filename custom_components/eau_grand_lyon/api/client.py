@@ -27,6 +27,7 @@ from .endpoints import (
     CONTRACTS_EXPAND,
     CONTRACTS_SELECT,
     INTERFACES_AEL_BASE,
+    INTERFACES_PORTAIL_BASE,
     MONTHS_FR,
     PRODUITS_BASE,
 )
@@ -295,10 +296,12 @@ class EauGrandLyonApi:
     async def _get_interfaces(self, sub_path: str, params: JsonObject | None = None) -> Any:
         return await self._do_get(f"{INTERFACES_AEL_BASE}/{sub_path.lstrip('/')}", params)
 
+    async def _get_portail(self, sub_path: str, params: JsonObject | None = None) -> Any:
+        return await self._do_get(f"{INTERFACES_PORTAIL_BASE}/{sub_path.lstrip('/')}", params)
+
     async def get_contracts(self) -> list[JsonObject]:
         data = await self._post(
-            f"/application/rest/interfaces/ael/contrats/rechercher"
-            f"?expand={CONTRACTS_EXPAND}&select={CONTRACTS_SELECT}"
+            f"/application/rest/interfaces/ael/contrats/rechercher?expand={CONTRACTS_EXPAND}&select={CONTRACTS_SELECT}"
         )
         if not isinstance(data, (dict, list)):
             _LOGGER.warning("Reponse inattendue pour get_contracts (type=%s)", type(data).__name__)
@@ -400,6 +403,58 @@ class EauGrandLyonApi:
             "abonne_alerte_fuite": abonne,
         }
 
+    async def get_consommations_tranches(self, contract_id: str, annee: int) -> JsonObject:
+        """Recupere la synthese annuelle par tranche tarifaire (grille progressive).
+
+        Endpoint (espace client, distinct des familles `produits/` et
+        `interfaces/ael/`) : `interfaces/portail/contrats/{id}/consommationsTranches?annee=<annee>` ->
+        {"annee": <annee>, "consommationsTranches": [{"numero", "quantite": {"value", "unit"},
+        "prix": {"value", "unit"}, "montant": {"value", "currency"}}, ...]}.
+
+        Route purement informative (grille tarifaire) : toute erreur (absence de
+        grille, service non souscrit, etc.) est laissee a l'appelant, qui doit
+        la traiter comme une donnee secondaire optionnelle.
+        """
+        data = await self._get_portail(f"contrats/{contract_id}/consommationsTranches", {"annee": annee})
+        if not isinstance(data, dict):
+            _LOGGER.warning(
+                "Reponse inattendue pour consommationsTranches (type=%s, contrat=%s)",
+                type(data).__name__,
+                contract_id,
+            )
+            return {"annee": annee, "tranches": []}
+
+        def _amount(payload: Any) -> float | None:
+            if not isinstance(payload, dict):
+                return None
+            value = payload.get("value")
+            try:
+                return round(float(value), 3) if value is not None else None
+            except (ValueError, TypeError):
+                return None
+
+        tranches: list[JsonObject] = []
+        for raw_tranche in data.get("consommationsTranches") or []:
+            if not isinstance(raw_tranche, dict):
+                continue
+            raw_numero = raw_tranche.get("numero")
+            if raw_numero is None:
+                continue
+            try:
+                numero = int(raw_numero)
+            except (ValueError, TypeError):
+                continue
+            tranches.append(
+                {
+                    "numero": numero,
+                    "volume_m3": _amount(raw_tranche.get("quantite")),
+                    "prix_eur_m3": _amount(raw_tranche.get("prix")),
+                    "montant_eur": _amount(raw_tranche.get("montant")),
+                }
+            )
+        tranches.sort(key=lambda tranche: cast(int, tranche["numero"]))
+        return {"annee": data.get("annee", annee), "tranches": tranches}
+
     async def _fetch_daily_raw(self, contract_id: str, nb_jours: int) -> JsonObject:
         entries = await self._get_daily_new(contract_id, nb_jours)
         source = "Produits (2026)" if entries else "Aucune"
@@ -444,13 +499,11 @@ class EauGrandLyonApi:
     async def _get_daily_legacy(self, contract_id: str, nb_jours: int) -> tuple[list[JsonObject], str]:
         endpoints = [
             (
-                f"/application/rest/interfaces/ael/contrats/{contract_id}"
-                f"/consommationsJournalieres?nbJours={nb_jours}",
+                f"/application/rest/interfaces/ael/contrats/{contract_id}/consommationsJournalieres?nbJours={nb_jours}",
                 "Legacy (Standard)",
             ),
             (
-                f"/application/rest/interfaces/ael/contrats/{contract_id}"
-                f"/consommationsDailyPeriode?nbJours={nb_jours}",
+                f"/application/rest/interfaces/ael/contrats/{contract_id}/consommationsDailyPeriode?nbJours={nb_jours}",
                 "Legacy (Periode)",
             ),
         ]
@@ -480,7 +533,7 @@ class EauGrandLyonApi:
 
     async def get_alertes(self) -> list[JsonObject]:
         data = await self._get(
-            "/application/rest/interfaces/ael/contrats/alertes" "?expand=infosAlarme,modeleAction,objetMaitre"
+            "/application/rest/interfaces/ael/contrats/alertes?expand=infosAlarme,modeleAction,objetMaitre"
         )
         return data if isinstance(data, list) else []
 
@@ -670,7 +723,7 @@ class EauGrandLyonApi:
             if err.status != 404:
                 raise
             _LOGGER.debug(
-                "[EXPERIMENTAL] Courbe de charge non dispo contrat %s " "(compteur non communicant ou endpoint absent)",
+                "[EXPERIMENTAL] Courbe de charge non dispo contrat %s (compteur non communicant ou endpoint absent)",
                 contract_id,
             )
             return []
@@ -829,8 +882,14 @@ class EauGrandLyonApi:
     def _extract_index(entry: JsonObject) -> float | None:
         for key in _INDEX_KEYS:
             if key in entry:
+                raw_index = entry[key]
+                if raw_index is None:
+                    # Jour pas encore publié : un index absent n'est pas un index nul.
+                    # 0.0 ferait chuter les capteurs TOTAL_INCREASING (fausse remise à
+                    # zéro, puis pic de consommation dans le tableau Énergie).
+                    continue
                 try:
-                    value = float(entry[key] or 0)
+                    value = float(raw_index)
                 except (ValueError, TypeError):
                     continue
                 # Filet de sécurité UNIQUEMENT si l'unité n'a pas été déclarée par

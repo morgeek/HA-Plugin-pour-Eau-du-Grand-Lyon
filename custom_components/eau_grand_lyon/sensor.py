@@ -21,6 +21,7 @@ from .sensors.consumption import (
     EauGrandLyonConsommationAnnuelleSensor,
     EauGrandLyonConsommationSensor,
     EauGrandLyonConsoMoyenne7JSensor,
+    EauGrandLyonMoisEnCoursSensor,
     EauGrandLyonIndexJournalierSensor,
     EauGrandLyonIndexSensor,
     EauGrandLyonYesterdaySensor,
@@ -34,6 +35,7 @@ from .sensors.contract import (
 from .sensors.cost import (
     EauGrandLyonCoutAnnuelSensor,
     EauGrandLyonCoutCumuleSensor,
+    EauGrandLyonCoutMoisEnCoursSensor,
     EauGrandLyonCoutMoisSensor,
     EauGrandLyonCoutReelAnnuelSensor,
     EauGrandLyonCoutReelMoisSensor,
@@ -76,6 +78,11 @@ from .sensors.quality import (
     EauGrandLyonPfasMaximumSensor,
     EauGrandLyonPfasMeanSensor,
     EauGrandLyonWaterHardnessSensor,
+)
+from .sensors.tranches import (
+    EauGrandLyonTrancheMontantSensor,
+    EauGrandLyonTranchePrixSensor,
+    EauGrandLyonTrancheVolumeSensor,
 )
 from .coordinator import EauGrandLyonCoordinator
 from .models import ContractData
@@ -179,6 +186,8 @@ def _contract_sensor_candidates(
         entities.append(EauGrandLyonConso7JSensor(coordinator, entry, ref))
         entities.append(EauGrandLyonConsoMoyenne7JSensor(coordinator, entry, ref))
         entities.append(EauGrandLyonConso30JSensor(coordinator, entry, ref))
+        entities.append(EauGrandLyonMoisEnCoursSensor(coordinator, entry, ref))
+        entities.append(EauGrandLyonCoutMoisEnCoursSensor(coordinator, entry, ref))
         # ── Coûts estimés ─────────────────────────────────────────────
     entities.append(EauGrandLyonCoutMoisSensor(coordinator, entry, ref))
     entities.append(EauGrandLyonCoutAnnuelSensor(coordinator, entry, ref))
@@ -207,6 +216,13 @@ def _contract_sensor_candidates(
         entities.append(EauGrandLyonSeuilSurconsoJourSensor(coordinator, entry, ref))
     if contract.get("seuil_surconso_mois_m3") is not None:
         entities.append(EauGrandLyonSeuilSurconsoMoisSensor(coordinator, entry, ref))
+    # ── Synthèse annuelle par tranche tarifaire (si grille progressive) ──
+    tranche_numeros = {t.get("numero") for t in contract.get("tranches_consommation_annee") or []}
+    for numero in (1, 2):
+        if numero in tranche_numeros:
+            entities.append(EauGrandLyonTrancheVolumeSensor(coordinator, entry, ref, numero))
+            entities.append(EauGrandLyonTranchePrixSensor(coordinator, entry, ref, numero))
+            entities.append(EauGrandLyonTrancheMontantSensor(coordinator, entry, ref, numero))
         # ── Facture réelle ────────────────────────────────────────────
     if contract.get("derniere_facture") is not None:
         entities.append(EauGrandLyonDerniereFactureSensor(coordinator, entry, ref))
