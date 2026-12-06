@@ -16,6 +16,7 @@ TOKEN_REVOKE_URL = f"{BASE_URL}/application/auth/revoke"
 
 PRODUITS_BASE = f"{BASE_URL}/application/rest/produits"
 INTERFACES_AEL_BASE = f"{BASE_URL}/application/rest/interfaces/ael"
+INTERFACES_PORTAIL_BASE = f"{BASE_URL}/application/rest/interfaces/portail"
 
 MONTHS_FR = [
     "Janvier",
@@ -34,7 +35,7 @@ MONTHS_FR = [
 
 BROWSER_NAV_HEADERS = {
     "User-Agent": (
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 " "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
     ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",

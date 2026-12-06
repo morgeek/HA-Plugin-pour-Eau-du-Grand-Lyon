@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import calendar
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -32,6 +32,7 @@ def _coordinator() -> EauGrandLyonCoordinator:
     coord._cumulative_index_cache = {}
     coord._prev_nb_alertes = 0
     coord.vacation_mode = False
+    coord.vacation_since = None
     coord._persistent_data_loaded = False
     coord._persistent_data_lock = asyncio.Lock()
     coord._store = MagicMock()
@@ -46,7 +47,15 @@ async def test_initialize_and_load_all_persistent_stores_with_timestamp_normaliz
     now = datetime.now(timezone.utc).replace(microsecond=0)
     coord._monthly_history_store.async_load = AsyncMock(return_value={"REF1": [{"annee": 2026}]})
     coord._daily_history_store.async_load = AsyncMock(
-        return_value={"REF1": [{"date": "2026-08-01"}], 12: [], "BROKEN": "not-list"}
+        return_value={
+            "REF1": [
+                {"date": "2026-08-01", "consommation_m3": 0.2},
+                {"date": "2026-08-02"},  # volume absent : ferait planter les agrégats
+                {"date": "pas-une-date", "consommation_m3": 0.1},
+            ],
+            12: [],
+            "BROKEN": "not-list",
+        }
     )
     coord._store.async_load = AsyncMock(
         return_value={
@@ -63,7 +72,7 @@ async def test_initialize_and_load_all_persistent_stores_with_timestamp_normaliz
 
     assert coord._persistent_data_loaded is True
     assert coord._monthly_history == {"REF1": [{"annee": 2026}]}
-    assert coord._daily_history == {"REF1": [{"date": "2026-08-01"}]}
+    assert coord._daily_history == {"REF1": [{"date": "2026-08-01", "consommation_m3": 0.2}]}
     assert coord.data["offline_mode"] is False
     assert coord.data["offline_since"] is None
     assert isinstance(coord.data["last_update_success_time"], datetime)
@@ -136,9 +145,9 @@ async def test_save_clear_and_close_persistence_paths_are_best_effort():
     coord._own_session = MagicMock(closed=False)
     coord._own_session.close = AsyncMock()
     await coord.async_close()
-    coord._own_session.close.assert_awaited_once()
-    coord._own_session.closed = True
-    await coord.async_close()
+    coord.api.async_revoke_token.assert_awaited_once()
+    # Home Assistant détache lui-même la session ; close() est neutralisé par HA.
+    coord._own_session.close.assert_not_awaited()
 
 
 def test_tariff_intelligence_eco_score_and_date_calculation_edge_cases():
@@ -191,8 +200,15 @@ async def test_real_index_vacation_and_statistic_error_branches(monkeypatch):
     assert await coord._get_real_index(cycle, True, "C1", []) is None
 
     coord.vacation_mode = True
+    coord.vacation_since = date(2026, 8, 1)
     assert coord._check_vacation_alert({"REF1": {"consommations_journalieres": []}}) is False
-    assert coord._check_vacation_alert({"REF1": {"consommations_journalieres": [{"consommation_m3": 0.1}]}}) is True
+    # Le jour du départ est ignoré, seules les journées suivantes comptent.
+    departure_day = {"REF1": {"consommations_journalieres": [{"date": "2026-08-01", "consommation_m3": 0.1}]}}
+    assert coord._check_vacation_alert(departure_day) is False
+    next_day = {"REF1": {"consommations_journalieres": [{"date": "2026-08-02", "consommation_m3": 0.1}]}}
+    assert coord._check_vacation_alert(next_day) is True
+    coord.vacation_mode = False
+    assert coord._check_vacation_alert(next_day) is False
 
     with patch.object(stats_module, "StatisticData", new=lambda **kwargs: kwargs):
         series = stats_module.build_monthly_series(
@@ -322,6 +338,46 @@ def test_trend_and_prediction_uses_current_month_daily_entries() -> None:
     assert pred == round(0.2 * days_in_month, 1)
     assert cost == round(pred * 4.0, 2)
     assert tendance == 100.0
+
+
+def test_current_month_actual_sums_daily_entries_for_current_month() -> None:
+    now = analytics.local_now()
+    month_start = now.replace(day=1)
+    daily = [
+        {"date": (month_start - timedelta(days=1)).strftime("%Y-%m-%d"), "consommation_m3": 9.0},
+        {"date": month_start.strftime("%Y-%m-%d"), "consommation_m3": 0.2},
+        {"date": (month_start + timedelta(days=1)).strftime("%Y-%m-%d"), "consommation_m3": 1.0},
+    ]
+
+    volume, jours_ecoules = analytics.current_month_actual(daily)
+
+    # Seules les 2 entrées du mois en cours comptent (9.0, la veille, est exclue).
+    assert volume == 1.2
+    assert jours_ecoules == 2
+
+
+def test_current_month_actual_returns_none_without_current_month_entries() -> None:
+    assert analytics.current_month_actual([]) == (None, None)
+    assert analytics.current_month_actual([{"date": "2020-01-01", "consommation_m3": 9.0}]) == (None, None)
+
+
+def test_current_month_actual_returns_none_on_unparseable_date() -> None:
+    now = analytics.local_now()
+    prefixe = now.strftime("%Y-%m-")
+    assert analytics.current_month_actual([{"date": f"{prefixe}bad", "consommation_m3": 1.0}]) == (None, None)
+
+
+def test_current_month_actual_backs_trend_and_prediction() -> None:
+    """trend_and_prediction doit extrapoler exactement le cumul retourné par current_month_actual."""
+    now = analytics.local_now()
+    month_start = now.replace(day=1)
+    days_in_month = calendar.monthrange(now.year, now.month)[1]
+    daily = [{"date": month_start.strftime("%Y-%m-%d"), "consommation_m3": 0.2}]
+
+    volume, jours_ecoules = analytics.current_month_actual(daily)
+    pred, _cost, _tendance = analytics.trend_and_prediction(12.0, 6.0, daily, 4.0)
+
+    assert pred == round((volume / jours_ecoules) * days_in_month, 1)
 
 
 def test_trend_and_prediction_uses_lyon_date_at_month_boundary() -> None:

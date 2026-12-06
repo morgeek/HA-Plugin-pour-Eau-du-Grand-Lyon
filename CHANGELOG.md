@@ -2,7 +2,52 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
-## [Non publié]
+## [3.7.0] - 2026-12-06
+
+### Corrections
+
+- Les capteurs « Consommation mois courant » et « Coût estimé du mois courant » affichaient en réalité le dernier mois publié par l'API mensuelle, qui peut encore porter sur le mois précédent tant que le mois civil en cours n'a pas été publié (ex. « mois courant » affichant novembre en décembre) : renommés en « dernier mois complet » pour refléter ce qu'ils mesurent réellement. Les installations existantes conservent leur `entity_id` actuel (stable une fois créé) ; seul un nouvel appairage générerait le nouvel identifiant.
+- « Coût estimé du mois courant » et « Coût estimé sur 12 mois » oubliaient la part fixe de l'abonnement, sous-estimant le coût réel (ex. 544,55 € de coût annuel estimé contre ~595-607 € réellement facturés) : ils incluent désormais l'abonnement, comme les capteurs « ... (part fixe incluse) », qui deviennent équivalents (conservés, désactivés par défaut, pour compatibilité).
+- Le capteur « Date de prochaine échéance » (`date_echeance`) s'affichait comme « Fin de contrat » (FR) / « Contract end date » (EN), laissant penser à tort que le contrat prend fin à cette date alors qu'il s'agit d'une échéance récurrente (renouvellement) : libellés et icône corrigés en FR et EN.
+- Nettoyage du device legacy (`_async_cleanup_legacy_device`) : remplace `device_registry.async_get_device(...)` (déprécié dans Home Assistant, supprimé en 2027.8.0) par `device_registry.async_get_device_by_identifier(..., entry.entry_id)` tout en conservant un repli compatible avec Home Assistant 2024.11+. Merci à @ardillon42 pour ce correctif externe (#38).
+- L'option « Multiplicateur d'alerte fuite » s'affichait sans libellé ni description (clé brute `leak_multiplier`) : traductions FR/EN ajoutées, et un test vérifie désormais que chaque option est traduite.
+- Une erreur serveur (5xx), réseau ou WAF sur l'endpoint secondaire des interventions planifiées faisait échouer tout le rafraîchissement (nouvelles tentatives puis mode hors-ligne) alors que les contrats avaient été récupérés : elle est désormais ignorée comme prévu pour cette donnée optionnelle.
+- Un index journalier renvoyé à `null` (jour pas encore publié) était converti en 0 et devenait le dernier index connu : les capteurs « Index » et « Énergie » simulaient une remise à zéro du compteur, suivie d'un pic de consommation dans le tableau Énergie. Un index absent est désormais ignoré.
+- Le cache journalier persistant est maintenant nettoyé au chargement (`sanitize_daily_history`, jusque-là testée mais jamais appelée) : une journée corrompue faisait échouer chaque cycle jusqu'au vidage manuel du cache.
+- La suppression de l'intégration efface ses caches `.storage` (historique de consommation, références de contrat, factures), qui restaient sur disque.
+- Sans Recorder chargé, l'intégration ne démarrait plus du tout (`KeyError: 'recorder_instance'` à chaque mise à jour) : l'injection des statistiques est désormais simplement ignorée.
+- Chaque déchargement ou rechargement (par exemple après un changement d'options) écrivait l'avertissement Home Assistant « closes the Home Assistant aiohttp session … create a bug report » : l'intégration ne ferme plus elle-même sa session, que Home Assistant détache déjà automatiquement.
+- Les niveaux du capteur « Niveau officiel VigiEau » (`alerte_renforcee`, `crise`…) s'affichaient en valeur brute : ils sont traduits, et un test vérifie désormais la traduction de chaque état des capteurs à valeurs énumérées.
+- Lors d'une nouvelle installation, les boutons, le switch « Mode vacances » et le calendrier pouvaient recevoir un `entity_id` sans le préfixe `eau_du_grand_lyon_` (ex. `button.forcer_la_mise_a_jour`) selon l'ordre de démarrage des plateformes (environ une installation sur trois en test) : ils déclarent désormais les mêmes métadonnées d'appareil que les capteurs. Les `entity_id` des installations existantes ne sont pas modifiés.
+- Une erreur serveur, réseau ou WAF sur une donnée secondaire d'un contrat (prochaine facture, point de service, seuils de surconsommation, courbe horaire, relevé SIAMM) faisait perdre tout le contrat pour le cycle : les consommations sont désormais conservées et seule la donnée en échec reste vide. Les erreurs d'authentification déclenchent toujours la réauthentification.
+- Le blueprint « Alerte sécheresse » renvoyait la notification du niveau en cours à chaque redémarrage de Home Assistant (passage par `unavailable`).
+
+### Ajouts
+
+- **Consommation et coût du mois en cours, à ce jour** : nouveaux capteurs « Consommation du mois en cours (à ce jour) » et « Coût estimé du mois en cours (à ce jour) », calculés à partir des relevés journaliers Téléo déjà reçus pour le mois civil en cours. Comblent le vide entre la fin d'un mois complet et sa publication par l'API mensuelle (compteurs Téléo uniquement).
+- **Mode vacances complété** : le switch mémorise le jour du départ (conservé après redémarrage) et le nouveau `binary_sensor` « Consommation pendant l'absence » passe à ON dès qu'un relevé Téléo publié pour un jour suivant dépasse 1 litre. Il est réévalué immédiatement quand on bascule le switch.
+- **Changement de comportement — sécheresse** : quand VigiEau est activé, « Niveau de sécheresse » reprend le niveau officiel de la commune (nouveaux états `alerte` et `alerte_renforcee`) au lieu de l'heuristique saisonnière, qui reste utilisée si VigiEau est désactivé ou ne répond pas. L'attribut `source` indique l'origine du niveau. Le blueprint « Alerte sécheresse » gère désormais les cinq niveaux, avec leurs libellés.
+- Blueprint « Restriction d'eau officielle (VigiEau) » : notification quand le niveau officiel de la commune change (alerte, alerte renforcée, crise…), avec lien vers l'arrêté.
+- Modèles de signalement GitHub (bug, amélioration) demandant version, type de compteur et fichier de diagnostics.
+- **Synthèse annuelle par tranche tarifaire** : nouveaux capteurs (volume, prix €/m³ et montant par tranche de l'année en cours), désactivés par défaut, à partir de l'endpoint `interfaces/portail/contrats/{id}/consommationsTranches` découvert en explorant l'API en direct.
+
+### Documentation
+
+- README remis en cohérence avec le code : description de la prédiction mensuelle, `entity_id` des exemples (préfixe réel `eau_du_grand_lyon_`), configuration du tableau Énergie, capteur « Consommation depuis janvier » inexistant remplacé par l'attribut `consommation_cumulee_m3`, historique de 37 mois, options PFAS/VigiEau/multiplicateur, arborescence des fichiers après le découpage du coordinator, ordres de grandeur réalistes dans les exemples, checklist « Non chargé » déplacée dans Dépannage.
+- Exemples `lovelace/` corrigés : 41 `entity_id` inexistants remplacés par les identifiants réels, automatisation « statut API KO » réécrite sur le capteur « Santé de l'intégration » (états `error`/`offline`), carte statistique au format valide, commentaires des statistiques à jour (4 séries, 37 mois). Suppression de `smart_notifications.yaml`, `dashboard_notifications.yaml` et `notification_config.yaml`, hérités de la v2.2 et appelant des services qui n'existent plus (`smart_alert`, `notify_telegram`, `notify_pushover`, `alert_voice`, `update_data`) : les blueprints fournis les remplacent.
+- README : section « Désinstallation » (déclarée faite dans `quality_scale.yaml` mais absente) et renvoi vers les exemples du dossier `lovelace/`, jusque-là introuvables.
+- `icons.json` : suppression d'une icône orpheline (`water_hardness`).
+- README réorganisé : installation, désinstallation et configuration placées avant le détail des fonctionnalités, utilisation et exemples avant le dépannage ; sections en double fusionnées (compteurs pris en charge, intervalle de mise à jour) ; mention des capteurs désactivés par défaut dans les exemples ; recommandation d'utiliser VigiEau plutôt que l'heuristique saisonnière ; commandes de test pour les contributeurs.
+- Guide du tableau Énergie corrigé (noms de capteurs, sommes 7/30 jours et non moyennes, 4 statistiques, historique journalier de 3 ans) ; `lovelace/energy_config.yaml`, qui ne contenait que des commentaires en double, y est fusionné.
+- README : limite VigiEau documentée (aucune zone de restriction, ou commune à plusieurs zones d'alerte en HTTP 409 : capteur officiel indisponible et repli de « Niveau de sécheresse » sur l'heuristique pendant 24 heures).
+
+### Maintenance
+
+- Correctif de test : `tests_ha/` et la documentation (README, exemples lovelace) suivent le nouvel `entity_id` généré par le renommage des capteurs « dernier mois complet » / « mois d'avant » (conséquence du retour terrain, voir Corrections).
+- Correctif de test : `tests_ha/` simule désormais l'appel réseau `consommationsTranches` (nouveauté tranches tarifaires), qui n'était pas simulé et faisait échouer le setup complet dans le job « Intégration HA réelle ».
+- CI : le workflow `tests.yaml` déclare désormais `permissions: contents: read` (principe du moindre privilège pour le `GITHUB_TOKEN`), relevé par CodeQL.
+- Nouvelle suite `tests_ha/` exécutée dans un vrai Home Assistant 2026.8.1 (`pytest-homeassistant-custom-component`) : setup complet, existence de chaque `entity_id` cité dans la documentation, statistiques dans un vrai Recorder, déchargement et suppression, chargement de chaque blueprint ; nouveau job CI « Intégration HA réelle ».
+- `ruff` (lint et formatage, version épinglée, configuration dans `ruff.toml`) remplace `flake8` et `black`, avec les mêmes règles ; il couvre aussi `tests/`, `tests_ha/` et `scripts/` (imports inutilisés supprimés).
 
 ## [3.6.1] - 2026-10-11
 

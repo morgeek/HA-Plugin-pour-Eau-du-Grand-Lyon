@@ -84,6 +84,15 @@ class AlertData(TypedDict, total=False):
     type: str
 
 
+class TrancheConsommation(TypedDict, total=False):
+    """Un palier (tranche) de la grille tarifaire progressive, pour une année donnée."""
+
+    numero: int
+    volume_m3: float | None
+    prix_eur_m3: float | None
+    montant_eur: float | None
+
+
 class CostBreakdown(TypedDict, total=False):
     """Serializable details of one cost estimate."""
 
@@ -103,6 +112,7 @@ class BillingData(TypedDict, total=False):
     cost_breakdown_monthly: CostBreakdown
     cout_annuel_eur: float | None
     cout_mois_courant_eur: float | None
+    cout_mois_en_cours_eur: float | None
     cout_reel_annuel: float
     cout_reel_mois: float | None
     estimation: bool
@@ -131,6 +141,7 @@ class ContractData(BillingData, total=False):
     consommation_cumulee_annee: float
     consommation_derniere_heure_m3: float | None
     consommation_mois_courant: float | None
+    consommation_mois_en_cours_m3: float | None
     consommation_mois_precedent: float | None
     consommation_n1: float | None
     consommations: list[MonthlyConsumption]
@@ -155,6 +166,7 @@ class ContractData(BillingData, total=False):
     id: str
     index_journalier_dernier: float | None
     index_journalier_dernier_date: str | None
+    jours_ecoules_mois_en_cours: int | None
     label_mois_courant: str | None
     label_mois_precedent: str | None
     label_n1: str | None
@@ -184,6 +196,8 @@ class ContractData(BillingData, total=False):
     surconso_mois_depassee: bool
     teleo_compatible: bool
     tendance_n1_pct: float | None
+    tranches_annee_reference: int | None
+    tranches_consommation_annee: list[TrancheConsommation]
     usage: str
     warsmann_assessment: WarsmannAssessment | None
 
@@ -206,6 +220,7 @@ EauGrandLyonData = TypedDict(
         "consecutive_failures": int,
         "contracts": dict[str, ContractData],
         "drought_level": str,
+        "drought_source": str,
         "experimental_mode": bool,
         "global": GlobalData,
         "interruptions": list[OutageData],
