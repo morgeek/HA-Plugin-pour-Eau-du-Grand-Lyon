@@ -326,6 +326,24 @@
           "alerte_renforcee": "Reinforced alert",
           "crise": "Crisis"
         }
+      },
+      "tranche_1_volume": {
+        "name": "Tier 1 — volume"
+      },
+      "tranche_1_prix": {
+        "name": "Tier 1 — unit price"
+      },
+      "tranche_1_montant": {
+        "name": "Tier 1 — amount"
+      },
+      "tranche_2_volume": {
+        "name": "Tier 2 — volume"
+      },
+      "tranche_2_prix": {
+        "name": "Tier 2 — unit price"
+      },
+      "tranche_2_montant": {
+        "name": "Tier 2 — amount"
       }
     },
     "button": {

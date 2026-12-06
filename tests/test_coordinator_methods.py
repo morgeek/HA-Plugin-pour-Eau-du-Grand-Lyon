@@ -779,6 +779,15 @@ class TestCoordinatorFetchOrchestration:
                 {"date": "2026-08-02T09:00:00", "consommation": 0.4},
             ]
         )
+        cycle_api.get_consommations_tranches = AsyncMock(
+            return_value={
+                "annee": 2026,
+                "tranches": [
+                    {"numero": 1, "volume_m3": 12.0, "prix_eur_m3": 0.0, "montant_eur": 0.0},
+                    {"numero": 2, "volume_m3": 142.0, "prix_eur_m3": 1.296, "montant_eur": 184.03},
+                ],
+            }
+        )
         coord._get_real_index = AsyncMock(return_value=100.5)
 
         result = await coord._process_contract(
@@ -798,6 +807,9 @@ class TestCoordinatorFetchOrchestration:
         assert result["surconso_jour_depassee"] is True
         assert result["surconso_mois_depassee"] is True
         assert result["derniere_facture"]["reference"] == "INV-1"
+        assert result["tranches_annee_reference"] == 2026
+        assert result["tranches_consommation_annee"][0]["volume_m3"] == 12.0
+        assert result["tranches_consommation_annee"][1]["montant_eur"] == 184.03
 
     @pytest.mark.asyncio
     async def test_process_contract_keeps_consumptions_when_secondary_endpoints_fail(self):
@@ -825,6 +837,7 @@ class TestCoordinatorFetchOrchestration:
         cycle_api.get_alerte_surconsommation = AsyncMock(side_effect=WafBlockedError("blocked"))
         cycle_api.get_courbe_de_charge = AsyncMock(side_effect=ApiError("HTTP 502"))
         cycle_api.get_derniere_releve_siamm = AsyncMock(side_effect=ApiError("HTTP 503"))
+        cycle_api.get_consommations_tranches = AsyncMock(side_effect=ApiError("HTTP 500"))
 
         result = await coord._process_contract(
             cycle_api, {"id": "C1", "reference": "REF1", "teleo_compatible": True}, 4.0, [], True
@@ -837,6 +850,7 @@ class TestCoordinatorFetchOrchestration:
         assert result["date_prochaine_releve"] is None
         assert result["seuil_surconso_jour_m3"] is None
         assert result["courbe_de_charge"] == []
+        assert result["tranches_consommation_annee"] == []
 
     @pytest.mark.asyncio
     async def test_process_contract_still_propagates_authentication_errors(self):

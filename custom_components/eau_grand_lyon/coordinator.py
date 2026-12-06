@@ -743,6 +743,7 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
         """Traite les données d'un contrat spécifique."""
         ref = details["reference"]
         cid = details["id"]
+        current_year = analytics.local_now().year
 
         # ── Consommations mensuelles + journalières + données PdS (en parallèle) ──
         (
@@ -751,12 +752,19 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
             date_prochaine_facture,
             pds_etendu,
             alerte_surconso,
+            tranches_data,
         ) = await asyncio.gather(
             cycle_api.get_monthly_consumptions(cid),
             cycle_api.get_daily_consumptions(cid, nb_jours=365),
             _optional_contract_data("prochaine facture", ref, cycle_api.get_date_prochaine_facture(cid), None),
             _optional_contract_data("point de service", ref, cycle_api.get_point_de_service_etendu(cid), {}),
             _optional_contract_data("seuils de surconsommation", ref, cycle_api.get_alerte_surconsommation(cid), {}),
+            _optional_contract_data(
+                "synthese tranches tarifaires",
+                ref,
+                cycle_api.get_consommations_tranches(cid, current_year),
+                {"annee": current_year, "tranches": []},
+            ),
         )
         consos = cast(list[MonthlyConsumption], EauGrandLyonApi.format_consumptions(raw_consos))
         consos_journalieres = cast(list[DailyConsumption], raw_daily_data["entries"])
@@ -787,7 +795,6 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
         last_12 = consos[-12:] if len(consos) >= 12 else consos
         conso_annuelle = round(sum(e["consommation_m3"] for e in last_12), 1)
 
-        current_year = analytics.local_now().year
         conso_cumulee_annee = round(
             sum(e["consommation_m3"] for e in consos if e.get("annee") == current_year),
             1,
@@ -933,6 +940,9 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
                 "surconso_jour_depassee": surconso_jour_depassee,
                 "surconso_mois_depassee": surconso_mois_depassee,
                 "warsmann_assessment": warsmann_assessment,
+                # [TARIFICATION] Synthèse annuelle par tranche (grille progressive)
+                "tranches_annee_reference": tranches_data.get("annee"),
+                "tranches_consommation_annee": tranches_data.get("tranches", []),
             },
         )
 
