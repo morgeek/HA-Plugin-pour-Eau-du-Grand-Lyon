@@ -30,11 +30,11 @@ views:
       - type: horizontal-stack
         cards:
           - type: sensor
-            entity: sensor.eau_du_grand_lyon_consommation_mois_courant
+            entity: sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet
             name: Ce mois
             graph: line
           - type: sensor
-            entity: sensor.eau_du_grand_lyon_cout_estime_du_mois_courant
+            entity: sensor.eau_du_grand_lyon_cout_estime_du_dernier_mois_complet
             name: Coût estimé
             graph: line
 

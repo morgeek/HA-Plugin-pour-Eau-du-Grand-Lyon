@@ -18,7 +18,7 @@ VIGIEAU_ATTRIBUTES = {"arrete_url": "https://example.invalid/arrete.pdf", "arret
 
 # Entrées obligatoires (sans valeur par défaut) de chaque blueprint.
 REQUIRED_INPUTS = {
-    "alerte_budget.yaml": {"sensor_cout": "sensor.eau_du_grand_lyon_cout_estime_du_mois_courant"},
+    "alerte_budget.yaml": {"sensor_cout": "sensor.eau_du_grand_lyon_cout_estime_du_dernier_mois_complet"},
     "alerte_coupure.yaml": {
         "binary_sensor_coupure": "binary_sensor.eau_du_grand_lyon_interruption_de_service_travaux_coupure"
     },

@@ -45,8 +45,8 @@ action:
       message: >
         Données actualisées.
         Consommation ce mois :
-        {{ states('sensor.eau_du_grand_lyon_consommation_mois_courant') }} m³
-        ({{ state_attr('sensor.eau_du_grand_lyon_consommation_mois_courant', 'période') }})
+        {{ states('sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet') }} m³
+        ({{ state_attr('sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet', 'période') }})
       notification_id: eau_grand_lyon_daily_refresh
 
 mode: single
@@ -96,7 +96,7 @@ description: >
 
 trigger:
   - platform: numeric_state
-    entity_id: sensor.eau_du_grand_lyon_consommation_mois_courant
+    entity_id: sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet
     above: 20   # ← Seuil en m³ : adaptez à votre consommation habituelle
 
 condition: []
@@ -106,10 +106,10 @@ action:
     data:
       title: "⚠️ Surconsommation d'eau détectée"
       message: >
-        La consommation de {{ state_attr('sensor.eau_du_grand_lyon_consommation_mois_courant', 'période') }}
-        atteint {{ states('sensor.eau_du_grand_lyon_consommation_mois_courant') }} m³.
+        La consommation de {{ state_attr('sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet', 'période') }}
+        atteint {{ states('sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet') }} m³.
         Cela représente environ
-        {{ states('sensor.eau_du_grand_lyon_cout_estime_du_mois_courant') }} €.
+        {{ states('sensor.eau_du_grand_lyon_cout_estime_du_dernier_mois_complet') }} €.
         Vérifiez qu'il n'y a pas de fuite.
       data:
         url: "https://agence.eaudugrandlyon.com"

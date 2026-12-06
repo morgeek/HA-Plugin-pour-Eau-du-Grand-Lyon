@@ -67,7 +67,7 @@ async def test_states_reflect_provider_data(
 ) -> None:
     await _setup(hass, config_entry, freezer)
 
-    assert hass.states.get("sensor.eau_du_grand_lyon_consommation_mois_courant").state == "6.0"
+    assert hass.states.get("sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet").state == "6.0"
     # Le 12 octobre n'a pas d'index publié (`null`) : l'index reste celui du 11, jamais 0.
     assert hass.states.get("sensor.eau_du_grand_lyon_index_compteur").state == "1002.2"
     assert hass.states.get("sensor.eau_du_grand_lyon_index_journalier_teleo").state == "1002.2"
@@ -118,7 +118,7 @@ async def test_optional_interventions_error_keeps_integration_loaded(
     await _setup(hass, config_entry, freezer)
 
     assert config_entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("sensor.eau_du_grand_lyon_consommation_mois_courant").state == "6.0"
+    assert hass.states.get("sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet").state == "6.0"
 
 
 async def test_secondary_contract_endpoint_error_keeps_consumptions(
@@ -130,7 +130,7 @@ async def test_secondary_contract_endpoint_error_keeps_consumptions(
     await _setup(hass, config_entry, freezer)
 
     assert config_entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("sensor.eau_du_grand_lyon_consommation_mois_courant").state == "6.0"
+    assert hass.states.get("sensor.eau_du_grand_lyon_consommation_du_dernier_mois_complet").state == "6.0"
     assert hass.states.get("sensor.eau_du_grand_lyon_prochain_releve_compteur").state == "unknown"
 
 
