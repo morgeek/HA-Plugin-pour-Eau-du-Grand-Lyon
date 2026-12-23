@@ -102,6 +102,11 @@ class NetworkError(Exception):
     """Erreur reseau / timeout lors d'un appel API."""
 
 
+def _is_transient_status(status: int) -> bool:
+    """Vrai pour une indisponibilité du portail, qui ne dit rien des identifiants."""
+    return status in (408, 429) or status >= 500
+
+
 def _compute_code_challenge(verifier: str) -> str:
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
@@ -270,6 +275,8 @@ class EauGrandLyonAuth:
 
         code = _extract_code_from_url(final_url)
         if not code:
+            if _is_transient_status(status):
+                raise ApiError(f"Portail indisponible sur /authorize ({status})")
             raise AuthenticationError(f"Pas de code d'autorisation dans l'URL de callback: {final_url[:200]}")
 
         return await self._exchange_code(code, code_verifier, urls.token_url, correlation_id)
@@ -295,6 +302,10 @@ class EauGrandLyonAuth:
                     raise WafBlockedError("Le WAF a bloque l'echange de token (HTTP 403).")
                 if resp.status == 404:
                     raise ApiError(f"URL token non trouvee (404): {token_url}")
+                if _is_transient_status(resp.status):
+                    # Une AuthenticationError arrêterait les mises à jour et
+                    # demanderait une reconnexion pour une simple panne du portail.
+                    raise ApiError(f"Portail indisponible pendant l'echange de token ({resp.status})")
                 if resp.status != 200:
                     body = await resp.text()
                     raise AuthenticationError(f"Echange de token echoue ({resp.status}): {body[:200]}")
