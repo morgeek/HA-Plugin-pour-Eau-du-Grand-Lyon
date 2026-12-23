@@ -119,8 +119,11 @@ jobs:
           cache-dependency-path: ".github/workflows/tests.yaml"
 
       # Version alignée sur Home Assistant 2026.8.1, comme le job de typage.
+      # habluetooth : version exigée par ce Home Assistant (package_constraints.txt).
+      # Sans épinglage, pip installe la dernière, incompatible depuis la 10.0.1.
+      # À mettre à jour en même temps que pytest-homeassistant-custom-component.
       - name: Install pytest-homeassistant-custom-component
-        run: pip install pytest-homeassistant-custom-component==0.13.355
+        run: pip install pytest-homeassistant-custom-component==0.13.355 habluetooth==6.26.5
 
       - name: Setup, entités, statistiques Recorder et blueprints dans un vrai Home Assistant
         run: pytest tests_ha -p no:cacheprovider

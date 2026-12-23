@@ -559,6 +559,11 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
                     continue
                 valid_contracts.append(details)
 
+            # Une liste vide alors que des contrats étaient connus est une réponse
+            # anormale du portail : on garde le cache au lieu de l'écraser.
+            if not valid_contracts and (self._last_good_data or {}).get("contracts"):
+                raise ApiError("Le portail n'a renvoyé aucun contrat alors que des contrats étaient connus")
+
             contract_results = await asyncio.gather(
                 *[
                     self._process_contract(cycle_api, details, tarif_m3, factures, experimental)
@@ -800,6 +805,11 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
             1,
         )
 
+        # Les tranches tarifaires se cumulent sur l'année du mois facturé : en
+        # janvier, le dernier mois publié est encore décembre de l'année précédente.
+        annee_dernier_mois = consos[-1].get("annee") if consos else current_year
+        conso_cumulee_annee_facturee = sum(e["consommation_m3"] for e in consos if e.get("annee") == annee_dernier_mois)
+
         factures_contrat = [f for f in factures if str(f.get("contrat_id") or "") == str(cid)]
         derniere_facture = factures_contrat[0] if factures_contrat else None
         billing = self._calculate_billing(
@@ -807,7 +817,7 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
             derniere_facture,
             conso_courant,
             conso_annuelle,
-            conso_cumulee_annee,
+            conso_cumulee_annee_facturee,
             tarif_m3,
         )
         # Tarif proxy conservé pour les statistiques historiques et les
