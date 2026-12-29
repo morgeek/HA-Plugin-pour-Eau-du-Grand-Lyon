@@ -152,6 +152,36 @@ class TestAuthPaths:
         with pytest.raises(NetworkError):
             await auth.authenticate()
 
+    @pytest.mark.parametrize("status", [408, 429, 500, 503])
+    async def test_token_exchange_outage_is_not_an_authentication_error(self, patched_aiohttp, status):
+        auth = EauGrandLyonAuth(
+            _FakeSession(
+                [
+                    _FakeContextManager(_FakeResponse()),
+                    _FakeContextManager(_FakeResponse()),
+                    _FakeContextManager(_FakeResponse(status=status, text="maintenance")),
+                ]
+            ),
+            "user@example.com",
+            "secret",
+        )
+        with pytest.raises(ApiError, match=str(status)):
+            await auth.authenticate()
+
+    async def test_authorize_outage_without_code_is_not_an_authentication_error(self, patched_aiohttp):
+        auth = EauGrandLyonAuth(
+            _FakeSession(
+                [
+                    _FakeContextManager(_FakeResponse()),
+                    _FakeContextManager(_FakeResponse(status=503, url="https://example.test/authorize")),
+                ]
+            ),
+            "user@example.com",
+            "secret",
+        )
+        with pytest.raises(ApiError, match="503"):
+            await auth.authenticate()
+
 
 class TestDailyFetchMetadata:
     @pytest.mark.asyncio
@@ -270,7 +300,7 @@ class TestDailyFetchMetadata:
                 [
                     _FakeContextManager(_FakeResponse(status=200)),
                     _FakeContextManager(_FakeResponse(status=200)),
-                    _FakeContextManager(_FakeResponse(status=500, text="oops")),
+                    _FakeContextManager(_FakeResponse(status=400, text="oops")),
                 ]
             ),
             "user@example.com",

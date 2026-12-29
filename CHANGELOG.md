@@ -2,6 +2,18 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
+## [3.7.2] - 2026-12-23
+
+### Corrections
+
+- Une panne passagère du portail (HTTP 5xx, 408 ou 429) pendant la connexion était prise pour un refus des identifiants : l'intégration demandait une reconnexion, arrêtait ses mises à jour et rendait les entités indisponibles. Elle réessaie désormais, puis bascule sur le cache hors-ligne, comme pour les autres erreurs serveur.
+- Une liste de contrats vide renvoyée par le portail était traitée comme une mise à jour réussie et effaçait le cache hors-ligne : quand des contrats étaient déjà connus, les dernières données valides sont conservées et l'intégration passe en mode hors-ligne.
+- Coût estimé du dernier mois complet en mode « Grille officielle » : en janvier, tant que le dernier mois publié est décembre, le cumul annuel repartait à zéro et les 12 m³ gratuits étaient comptés à tort. Le cumul porte désormais sur l'année du mois facturé.
+
+### Maintenance
+
+- CI : version de `habluetooth` épinglée dans le job « Intégration HA réelle » ; la dernière version publiée fait échouer tous les tests de ce job.
+
 ## [3.7.1] - 2026-12-06
 
 ### Corrections
