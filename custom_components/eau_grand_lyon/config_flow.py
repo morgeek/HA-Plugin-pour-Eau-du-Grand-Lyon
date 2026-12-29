@@ -24,9 +24,14 @@ from .api import (
     NetworkError,
     WafBlockedError,
 )
+from .billing import OFFICIAL_2026_GRID, OFFICIAL_2026_SUBSCRIPTIONS_TTC
 from .const import (
     CONF_EMAIL,
     CONF_EXPERIMENTAL,
+    CONF_GRID_OTHER,
+    CONF_GRID_SUBSCRIPTION,
+    CONF_GRID_TIER_2,
+    CONF_GRID_TIER_3,
     CONF_HOUSEHOLD_SIZE,
     CONF_LEAK_MULTIPLIER,
     CONF_MAX_RETRIES,
@@ -362,6 +367,19 @@ class EauGrandLyonOptionsFlowHandler(config_entries.OptionsFlow):
                     CONF_SUBSCRIPTION_ANNUAL,
                     default=current_subscription,
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=2000.0)),
+                # Pas de `default=` : un champ laissé vide n'est pas enregistré, et
+                # suit donc la grille intégrée quand une mise à jour la change.
+                **{
+                    vol.Optional(key, description={"suggested_value": opts.get(key)}): vol.All(
+                        vol.Coerce(float), vol.Range(min=0.0, max=maximum)
+                    )
+                    for key, maximum in (
+                        (CONF_GRID_TIER_2, 30.0),
+                        (CONF_GRID_TIER_3, 30.0),
+                        (CONF_GRID_OTHER, 30.0),
+                        (CONF_GRID_SUBSCRIPTION, 10000.0),
+                    )
+                },
                 vol.Optional(
                     CONF_LEAK_MULTIPLIER,
                     default=current_leak_multiplier,
@@ -374,6 +392,9 @@ class EauGrandLyonOptionsFlowHandler(config_entries.OptionsFlow):
             data_schema=options_schema,
             description_placeholders={
                 "hardness_lyon_avg": "30",
-                "subscription_example": "50.66",
+                "subscription_example": f"{OFFICIAL_2026_SUBSCRIPTIONS_TTC[15]:.2f}",
+                "grid_tier_2_default": f"{OFFICIAL_2026_GRID.tier_2_eur_m3:.4f}",
+                "grid_tier_3_default": f"{OFFICIAL_2026_GRID.tier_3_eur_m3:.4f}",
+                "grid_other_default": f"{OFFICIAL_2026_GRID.other_eur_m3:.4f}",
             },
         )

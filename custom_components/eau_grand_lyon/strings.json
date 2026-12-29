@@ -112,7 +112,11 @@
           "pfas_enabled": "Activer les données PFAS publiques (expérimental)",
           "vigieau_enabled": "Activer le niveau officiel VigiEau (expérimental)",
           "subscription_annual": "💶 Part fixe manuelle (€/an)",
-          "leak_multiplier": "Multiplicateur d'alerte fuite"
+          "leak_multiplier": "Multiplicateur d'alerte fuite",
+          "grid_tier_2": "Grille officielle : eau potable, tranche 2 (€ TTC/m³)",
+          "grid_tier_3": "Grille officielle : eau potable, tranche 3 (€ TTC/m³)",
+          "grid_other": "Grille officielle : assainissement et redevances (€ TTC/m³)",
+          "grid_subscription": "Grille officielle : abonnement (€ TTC/an)"
         },
         "data_description": {
           "tariff_mode": "La dernière facture utilise son montant TTC réel par m³. La grille 2026 applique les tranches officielles et l'abonnement correspondant au diamètre du compteur. Les modes manuel et dynamique préservent les réglages personnalisés.",
@@ -127,7 +131,11 @@
           "pfas_enabled": "Interroge au maximum une fois par jour le widget public Eau du Grand Lyon pour la commune configurée.",
           "vigieau_enabled": "Interroge au maximum une fois par jour l'API publique officielle VigiEau pour la commune configurée.",
           "subscription_annual": "Utilisée uniquement en modes manuel et dynamique. Le mode Grille officielle choisit automatiquement la part fixe selon le calibre. À titre indicatif, un DN15 vaut {subscription_example} € TTC/an dans la grille 2026.",
-          "leak_multiplier": "Seuil des alertes heuristiques : une alerte est levée quand la consommation dépasse ce multiple de la référence (mois précédent ou moyenne 7 jours). Entre 1,5 et 10 ; 2 par défaut."
+          "leak_multiplier": "Seuil des alertes heuristiques : une alerte est levée quand la consommation dépasse ce multiple de la référence (mois précédent ou moyenne 7 jours). Entre 1,5 et 10 ; 2 par défaut.",
+          "grid_tier_2": "De 13 à 180 m³ par an. Laissez vide pour garder la grille 2026 ({grid_tier_2_default} €).",
+          "grid_tier_3": "Au-delà de 180 m³ par an. Laissez vide pour garder la grille 2026 ({grid_tier_3_default} €).",
+          "grid_other": "Total de l'assainissement et des redevances, dû sur chaque m³. Laissez vide pour garder la grille 2026 ({grid_other_default} €).",
+          "grid_subscription": "Laissez vide pour garder l'abonnement 2026 correspondant au calibre du compteur ({subscription_example} € en DN15)."
         }
       }
     }

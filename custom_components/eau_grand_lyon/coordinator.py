@@ -29,7 +29,7 @@ from .api import (
     WafBlockedError,
 )
 from .api.cycle_cache import CycleCachedApi
-from .billing import build_billing_data
+from .billing import build_billing_data, tariff_grid_from_options
 from .history import (
     RebuildableStore,
     entry_store_key,
@@ -735,6 +735,7 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
             conso_cumulee_annee,
             configured_rate,
             self._entry.options.get(CONF_SUBSCRIPTION_ANNUAL, DEFAULT_SUBSCRIPTION_ANNUAL),
+            tariff_grid_from_options(self._entry.options),
         )
 
     async def _process_contract(

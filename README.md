@@ -273,6 +273,8 @@ Configuration du tableau Énergie (Paramètres > Tableaux de bord > Énergie > C
 - **Dernière facture** : le capteur `derniere_facture` expose le montant TTC réel renvoyé par le fournisseur. Il ne s'agit jamais d'une estimation.
 - **Automatique depuis la dernière facture** (recommandé) : le taux TTC effectif est `montant TTC ÷ volume facturé`, ce qui intègre les parts eau, assainissement, redevances et part fixe telles qu'elles ont réellement été facturées.
 - **Grille officielle 2026** : applique les tranches annuelles de l'eau potable, les composantes variables et la part fixe correspondant au calibre du compteur. La grille provient du [tarif général Eau du Grand Lyon 2026](https://www.eaudugrandlyon.com/wp-content/uploads/2026/04/Tarif-general-2026.pdf).
+  - **Nouveaux tarifs** : les options « Grille officielle : … » remplacent les prix de la tranche 2, de la tranche 3, de l'assainissement et des redevances (total par m³) et l'abonnement. Laissez un champ vide pour garder le prix 2026. Ces prix s'appliquent aussi au mode « Dernière facture » quand aucune facture n'est exploitable, et à toutes les estimations affichées, y compris celle de décembre tant que c'est le dernier mois publié.
+  - Les limites des tranches (12 et 180 m³ par an) ne sont pas modifiables.
 - **Manuel** : applique le tarif au m³ et la part fixe saisis dans les options.
 - **Dynamique** : applique la valeur d'une entité Home Assistant et la part fixe manuelle.
 
