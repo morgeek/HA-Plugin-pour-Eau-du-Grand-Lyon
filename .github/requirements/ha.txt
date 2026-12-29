@@ -1,0 +1,2 @@
+# Fixe aussi la version de Home Assistant utilisée par tests_ha/.
+pytest-homeassistant-custom-component==0.13.355
