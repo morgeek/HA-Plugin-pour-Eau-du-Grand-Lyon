@@ -80,9 +80,9 @@ RAW_INVOICES: list[dict[str, Any]] = [
         "id": "F1",
         "reference": "FAC1",
         "dateEdition": "2026-09-15",
-        "montantTTC": 120.5,
-        "montantHT": 100.0,
-        "consommationTotale": {"value": 30, "unit": "m3"},
+        "montantTTC": {"value": 120.5, "currency": "EUR"},
+        "montantHT": {"value": 100.0, "currency": "EUR"},
+        "consommationTotale": {"value": 30.0, "unit": "m³"},
         "telechargeable": True,
     }
 ]

@@ -51,6 +51,13 @@ _INDEX_KEYS = (
 )
 
 
+def _amount_eur(value: Any) -> float:
+    """Montant en euros : le portail envoie un nombre ou ``{"value", "currency"}``."""
+    if isinstance(value, dict):
+        value = value.get("value")
+    return float(value or 0)
+
+
 def _is_litre_unit(value: Any) -> bool:
     return str(value or "").strip().lower() in {
         "l",
@@ -1076,16 +1083,17 @@ class EauGrandLyonApi:
                         "reference": facture.get("reference", ""),
                         "date_edition": date_ed,
                         "date_exigibilite": date_ex,
-                        "montant_ht": float(facture.get("montantHT", 0) or 0),
-                        "montant_ttc": float(facture.get("montantTTC", 0) or 0),
+                        "montant_ht": _amount_eur(facture.get("montantHT")),
+                        "montant_ttc": _amount_eur(facture.get("montantTTC")),
                         "volume_m3": round(volume_m3, 3),
                         "statut_paiement": statut_raw.get("libelle", ""),
                         "contrat_id": (facture.get("contrat") or {}).get("id", ""),
                         "telechargeable": facture.get("telechargeable") is not False,
                     }
                 )
-            except (AttributeError, KeyError, ValueError, TypeError):
-                _LOGGER.debug("Skipping invoice (unexpected format): %s", facture)
+            except (AttributeError, KeyError, ValueError, TypeError) as err:
+                # Sans la facture elle-même : elle contient des données personnelles.
+                _LOGGER.warning("Facture ignorée, format inattendu : %s", err)
         result.sort(key=lambda item: item.get("date_edition") or "", reverse=True)
         return result
 
