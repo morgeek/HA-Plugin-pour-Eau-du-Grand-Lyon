@@ -7,15 +7,21 @@ import re
 from typing import TYPE_CHECKING, Any, cast
 
 import aiohttp
-import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers import selector
 
 if TYPE_CHECKING:
+    # Moteur de validation de Home Assistant depuis 2026.9.
+    import probatio as vol
+
     from . import EauGrandLyonConfigEntry
     from homeassistant.config_entries import ConfigFlowResult
+else:
+    # À l'exécution, Home Assistant redirige lui-même voluptuous vers probatio ;
+    # les versions antérieures à 2026.9 n'ont que voluptuous.
+    import voluptuous as vol
 
 from .api import (
     ApiError,
