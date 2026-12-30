@@ -7,15 +7,21 @@ import re
 from typing import TYPE_CHECKING, Any, cast
 
 import aiohttp
-import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers import selector
 
 if TYPE_CHECKING:
+    # Moteur de validation de Home Assistant depuis 2026.9.
+    import probatio as vol
+
     from . import EauGrandLyonConfigEntry
     from homeassistant.config_entries import ConfigFlowResult
+else:
+    # À l'exécution, Home Assistant redirige lui-même voluptuous vers probatio ;
+    # les versions antérieures à 2026.9 n'ont que voluptuous.
+    import voluptuous as vol
 
 from .api import (
     ApiError,
@@ -24,9 +30,14 @@ from .api import (
     NetworkError,
     WafBlockedError,
 )
+from .billing import OFFICIAL_2026_GRID, OFFICIAL_2026_SUBSCRIPTIONS_TTC
 from .const import (
     CONF_EMAIL,
     CONF_EXPERIMENTAL,
+    CONF_GRID_OTHER,
+    CONF_GRID_SUBSCRIPTION,
+    CONF_GRID_TIER_2,
+    CONF_GRID_TIER_3,
     CONF_HOUSEHOLD_SIZE,
     CONF_LEAK_MULTIPLIER,
     CONF_MAX_RETRIES,
@@ -362,6 +373,19 @@ class EauGrandLyonOptionsFlowHandler(config_entries.OptionsFlow):
                     CONF_SUBSCRIPTION_ANNUAL,
                     default=current_subscription,
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=2000.0)),
+                # Pas de `default=` : un champ laissé vide n'est pas enregistré, et
+                # suit donc la grille intégrée quand une mise à jour la change.
+                **{
+                    vol.Optional(key, description={"suggested_value": opts.get(key)}): vol.All(
+                        vol.Coerce(float), vol.Range(min=0.0, max=maximum)
+                    )
+                    for key, maximum in (
+                        (CONF_GRID_TIER_2, 30.0),
+                        (CONF_GRID_TIER_3, 30.0),
+                        (CONF_GRID_OTHER, 30.0),
+                        (CONF_GRID_SUBSCRIPTION, 10000.0),
+                    )
+                },
                 vol.Optional(
                     CONF_LEAK_MULTIPLIER,
                     default=current_leak_multiplier,
@@ -374,6 +398,9 @@ class EauGrandLyonOptionsFlowHandler(config_entries.OptionsFlow):
             data_schema=options_schema,
             description_placeholders={
                 "hardness_lyon_avg": "30",
-                "subscription_example": "50.66",
+                "subscription_example": f"{OFFICIAL_2026_SUBSCRIPTIONS_TTC[15]:.2f}",
+                "grid_tier_2_default": f"{OFFICIAL_2026_GRID.tier_2_eur_m3:.4f}",
+                "grid_tier_3_default": f"{OFFICIAL_2026_GRID.tier_3_eur_m3:.4f}",
+                "grid_other_default": f"{OFFICIAL_2026_GRID.other_eur_m3:.4f}",
             },
         )

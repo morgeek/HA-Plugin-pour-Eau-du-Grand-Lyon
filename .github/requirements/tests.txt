@@ -2,4 +2,4 @@ pytest
 pytest-asyncio
 pytest-cov
 voluptuous
-ruff==0.16.9
+ruff==0.17.8

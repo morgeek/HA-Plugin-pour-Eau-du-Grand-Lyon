@@ -2,6 +2,23 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
+## [Non publié]
+
+### Corrections
+
+- Compatibilité avec Home Assistant 2027.9 et 2027.10 : le nettoyage de l'ancien appareil « compte » n'utilise plus `device_registry.devices` comme un dictionnaire (supprimé en 2027.9) ni `DeviceEntry.config_entries` (supprimé en 2027.10). Les versions prises en charge depuis 2024.11 gardent leur fonctionnement.
+
+### Maintenance
+
+- Typage vérifié avec Home Assistant 2026.12.3, dont le moteur de validation est désormais `probatio`, ainsi que le flux de configuration.
+- Les tests sur un vrai Home Assistant échouent maintenant dès que l'intégration utilise une fonction dépréciée, pour être prévenu avant sa suppression.
+
+## [3.8.0] - 2026-12-29
+
+### Ajouts
+
+- **Prix de la grille officielle modifiables** : quatre nouvelles options (eau potable tranches 2 et 3, assainissement et redevances, abonnement) permettent de saisir les tarifs d'une nouvelle année sans attendre une mise à jour de l'intégration. Un champ laissé vide garde le prix de la grille 2026 intégrée. L'attribut de source du tarif se termine par `_custom` quand au moins un prix est modifié.
+
 ## [3.7.2] - 2026-12-23
 
 ### Corrections

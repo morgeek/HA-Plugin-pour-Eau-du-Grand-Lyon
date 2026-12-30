@@ -9,6 +9,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from .const import (
+    CONF_GRID_OTHER,
+    CONF_GRID_SUBSCRIPTION,
+    CONF_GRID_TIER_2,
+    CONF_GRID_TIER_3,
     TARIFF_MODE_DYNAMIC,
     TARIFF_MODE_LATEST_INVOICE,
     TARIFF_MODE_MANUAL,
@@ -50,6 +54,50 @@ OFFICIAL_2026_SUBSCRIPTIONS_TTC: dict[int, float] = {
     150: 6157.54,
     200: 6734.43,
 }
+
+
+@dataclass(frozen=True, slots=True)
+class TariffGrid:
+    """Prix TTC de la grille officielle, éventuellement remplacés dans les options."""
+
+    tier_2_eur_m3: float = OFFICIAL_2026_POTABLE_TIER_2_TTC_M3
+    tier_3_eur_m3: float = OFFICIAL_2026_POTABLE_TIER_3_TTC_M3
+    other_eur_m3: float = OFFICIAL_2026_OTHER_VARIABLE_TTC_M3
+    # None : abonnement de la grille intégrée, selon le calibre du compteur.
+    subscription_eur: float | None = None
+
+    @property
+    def tier_2_total_eur_m3(self) -> float:
+        """Prix complet d'un m³ en tranche 2."""
+        return self.tier_2_eur_m3 + self.other_eur_m3
+
+
+OFFICIAL_2026_GRID = TariffGrid()
+
+
+def _price_override(value: object) -> float | None:
+    """Return a usable price from an option, or None to keep the built-in one."""
+    if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+        return None
+    try:
+        price = float(value)
+    except ValueError:
+        return None
+    return price if math.isfinite(price) and price >= 0 else None
+
+
+def tariff_grid_from_options(options: Mapping[str, Any]) -> TariffGrid:
+    """Apply the prices entered in the options on top of the built-in grid."""
+    tier_2 = _price_override(options.get(CONF_GRID_TIER_2))
+    tier_3 = _price_override(options.get(CONF_GRID_TIER_3))
+    other = _price_override(options.get(CONF_GRID_OTHER))
+    default = OFFICIAL_2026_GRID
+    return TariffGrid(
+        tier_2_eur_m3=default.tier_2_eur_m3 if tier_2 is None else tier_2,
+        tier_3_eur_m3=default.tier_3_eur_m3 if tier_3 is None else tier_3,
+        other_eur_m3=default.other_eur_m3 if other is None else other,
+        subscription_eur=_price_override(options.get(CONF_GRID_SUBSCRIPTION)),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,7 +176,7 @@ def linear_estimate(
     )
 
 
-def _official_2026_potable_total(volume_m3: float) -> float:
+def _official_2026_potable_total(volume_m3: float, grid: TariffGrid) -> float:
     """Return cumulative potable-water cost at one annual tier position."""
     volume = _safe_volume(volume_m3)
     tier_2_volume = min(
@@ -136,7 +184,7 @@ def _official_2026_potable_total(volume_m3: float) -> float:
         OFFICIAL_2026_POTABLE_TIER_2_MAX_M3 - OFFICIAL_2026_POTABLE_TIER_1_MAX_M3,
     )
     tier_3_volume = max(volume - OFFICIAL_2026_POTABLE_TIER_2_MAX_M3, 0.0)
-    return tier_2_volume * OFFICIAL_2026_POTABLE_TIER_2_TTC_M3 + tier_3_volume * OFFICIAL_2026_POTABLE_TIER_3_TTC_M3
+    return tier_2_volume * grid.tier_2_eur_m3 + tier_3_volume * grid.tier_3_eur_m3
 
 
 def official_2026_estimate(
@@ -144,6 +192,7 @@ def official_2026_estimate(
     *,
     fixed_eur: float = 0.0,
     starting_annual_volume_m3: float = 0.0,
+    grid: TariffGrid = OFFICIAL_2026_GRID,
 ) -> BillingEstimate:
     """Estimate an incremental 2026 bill using the official TTC tiers.
 
@@ -153,8 +202,8 @@ def official_2026_estimate(
     """
     volume = _safe_volume(volume_m3)
     start = _safe_volume(starting_annual_volume_m3)
-    potable = _official_2026_potable_total(start + volume) - _official_2026_potable_total(start)
-    other = volume * OFFICIAL_2026_OTHER_VARIABLE_TTC_M3
+    potable = _official_2026_potable_total(start + volume, grid) - _official_2026_potable_total(start, grid)
+    other = volume * grid.other_eur_m3
     variable = round(potable + other, 2)
     fixed_value = float(fixed_eur)
     fixed = round(fixed_value, 2) if math.isfinite(fixed_value) and fixed_value >= 0 else 0.0
@@ -195,6 +244,7 @@ def build_billing_data(
     conso_cumulee_annee: float,
     configured_rate: float,
     subscription_annual: float | int | str,
+    grid: TariffGrid = OFFICIAL_2026_GRID,
 ) -> BillingData:
     """Build transparent monthly and rolling-annual cost estimates.
 
@@ -218,14 +268,19 @@ def build_billing_data(
 
     if mode == TARIFF_MODE_OFFICIAL_2026:
         subscription, subscription_source = official_2026_subscription(details.get("calibre_compteur"))
-        annual = official_2026_estimate(conso_annuelle, fixed_eur=subscription)
+        if grid.subscription_eur is not None:
+            subscription = grid.subscription_eur
+        if grid != OFFICIAL_2026_GRID:
+            subscription_source += "_custom"
+        annual = official_2026_estimate(conso_annuelle, fixed_eur=subscription, grid=grid)
         volume_before_month = max(0.0, conso_cumulee_annee - monthly_volume)
         monthly = official_2026_estimate(
             monthly_volume,
             fixed_eur=subscription / 12.0,
             starting_annual_volume_m3=volume_before_month,
+            grid=grid,
         )
-        rate = OFFICIAL_2026_TIER_2_TOTAL_TTC_M3
+        rate = grid.tier_2_total_eur_m3
         source = subscription_source
     elif mode in (TARIFF_MODE_MANUAL, TARIFF_MODE_DYNAMIC):
         subscription = float(subscription_annual)

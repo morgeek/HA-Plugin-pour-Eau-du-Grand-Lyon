@@ -112,7 +112,11 @@
           "pfas_enabled": "Enable public PFAS data (experimental)",
           "vigieau_enabled": "Enable official VigiEau level (experimental)",
           "subscription_annual": "💶 Manual fixed part (€/yr)",
-          "leak_multiplier": "Leak alert multiplier"
+          "leak_multiplier": "Leak alert multiplier",
+          "grid_tier_2": "Official tariff: drinking water, tier 2 (€ incl. VAT/m³)",
+          "grid_tier_3": "Official tariff: drinking water, tier 3 (€ incl. VAT/m³)",
+          "grid_other": "Official tariff: sewerage and levies (€ incl. VAT/m³)",
+          "grid_subscription": "Official tariff: standing charge (€ incl. VAT/year)"
         },
         "data_description": {
           "tariff_mode": "Latest invoice uses its real all-in TTC amount per m³. The 2026 tariff applies official tiers and the subscription for the meter diameter. Manual and dynamic modes preserve custom settings.",
@@ -127,7 +131,11 @@
           "subscription_annual": "Used only in manual and dynamic modes. Official grid mode selects the fixed part from the meter diameter. For reference, DN15 is €{subscription_example} incl. VAT/year in the 2026 grid.",
           "update_interval_hours": "How often the integration polls the Eau du Grand Lyon servers. Since data is updated monthly, 24h is recommended to avoid WAF blocking.",
           "tarif_m3": "Used only in manual fixed-rate mode, or as the fallback for a dynamic entity.",
-          "leak_multiplier": "Threshold for the heuristic alerts: an alert is raised when consumption exceeds this multiple of the reference (previous month or 7-day average). Between 1.5 and 10; default 2."
+          "leak_multiplier": "Threshold for the heuristic alerts: an alert is raised when consumption exceeds this multiple of the reference (previous month or 7-day average). Between 1.5 and 10; default 2.",
+          "grid_tier_2": "From 13 to 180 m³ per year. Leave empty to keep the 2026 tariff (€{grid_tier_2_default}).",
+          "grid_tier_3": "Above 180 m³ per year. Leave empty to keep the 2026 tariff (€{grid_tier_3_default}).",
+          "grid_other": "Total of sewerage and levies, due on every m³. Leave empty to keep the 2026 tariff (€{grid_other_default}).",
+          "grid_subscription": "Leave empty to keep the 2026 standing charge for your meter size (€{subscription_example} for DN15)."
         }
       }
     }
