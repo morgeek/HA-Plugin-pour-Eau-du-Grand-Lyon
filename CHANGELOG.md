@@ -17,6 +17,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Maintenance
 
+- CI : la validation HACS ne fait plus aucune exception, condition pour entrer dans le catalogue HACS par défaut.
 - Typage vérifié avec Home Assistant 2026.12.3, dont le moteur de validation est désormais `probatio`, ainsi que le flux de configuration.
 - Les tests sur un vrai Home Assistant échouent maintenant dès que l'intégration utilise une fonction dépréciée, pour être prévenu avant sa suppression.
 
