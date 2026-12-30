@@ -53,6 +53,9 @@ class CycleCachedApi:
     async def get_factures(self) -> list[dict[str, Any]]:
         return cast(list[dict[str, Any]], await self._cached("get_factures"))
 
+    async def get_factures_contrat(self, contract_id: str) -> list[dict[str, Any]]:
+        return cast(list[dict[str, Any]], await self._cached("get_factures_contrat", contract_id))
+
     async def get_monthly_consumptions(self, contract_id: str) -> list[dict[str, Any]]:
         return cast(
             list[dict[str, Any]],

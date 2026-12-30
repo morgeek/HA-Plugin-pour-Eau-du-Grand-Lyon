@@ -701,6 +701,23 @@ class EauGrandLyonApi:
             _LOGGER.debug("[EXPERIMENTAL] /rest/produits/factures -> 404")
             return []
 
+    async def get_factures_contrat(self, contract_id: str) -> list[JsonObject]:
+        """Factures d'un contrat, par la route qu'utilise la page « Mes factures » du portail.
+
+        La liste globale ``/factures`` peut ne pas rattacher les factures à leur
+        contrat : elles étaient alors ignorées.
+        """
+        try:
+            data = await self._get_produits(f"contrats/{contract_id}/factures")
+        except HttpError as err:
+            if err.status not in (400, 404):
+                raise
+            _LOGGER.debug("Factures par contrat indisponibles : HTTP %s", err.status)
+            return []
+        if isinstance(data, dict):
+            data = data.get("content")
+        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+
     async def get_courbe_de_charge(self, contract_id: str, nb_jours: int = 30) -> list[JsonObject]:
         try:
             date_fin = datetime.now(timezone.utc)

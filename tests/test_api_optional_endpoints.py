@@ -111,6 +111,15 @@ class TestOptionalEndpointParsing:
         api._get_produits = AsyncMock(return_value={"content": [{"reference": "INV-1"}]})
         assert await api.get_factures() == [{"reference": "INV-1"}]
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("wrap", [False, True])
+    async def test_contract_invoices_use_portal_route(self, wrap):
+        api = _api()
+        invoices = [{"reference": "INV-1"}, None]
+        api._get_produits = AsyncMock(return_value={"content": invoices} if wrap else invoices)
+        assert await api.get_factures_contrat("C1") == [{"reference": "INV-1"}]
+        api._get_produits.assert_awaited_once_with("contrats/C1/factures")
+
     def test_invoice_formatter_preserves_download_identifier_and_flag(self):
         result = EauGrandLyonApi.format_factures(
             [
@@ -218,6 +227,7 @@ class TestOptionalEndpointFailurePolicy:
             ("get_point_de_service_etendu", "_do_get", ("C1",), {}),
             ("get_interventions", "_do_get", (), []),
             ("get_factures", "_get_produits", (), []),
+            ("get_factures_contrat", "_get_produits", ("C1",), []),
             ("get_courbe_de_charge", "_get_interfaces", ("C1",), []),
         ],
     )
@@ -244,6 +254,7 @@ class TestOptionalEndpointFailurePolicy:
             ("get_point_de_service_etendu", "_do_get", ("C1",)),
             ("get_interventions", "_do_get", ()),
             ("get_factures", "_get_produits", ()),
+            ("get_factures_contrat", "_get_produits", ("C1",)),
             ("get_courbe_de_charge", "_get_interfaces", ("C1",)),
             ("get_derniere_releve_siamm", "_get_produits", ("C1",)),
         ],
