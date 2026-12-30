@@ -80,6 +80,10 @@ jobs:
           - python-version: "3.12"
             homeassistant: "2024.11.0"
             expect-modern: "no"
+          # Nom de contrôle exigé par la règle « Protect main » : ne pas renommer.
+          - python-version: "3.14"
+            homeassistant: "2026.8.1"
+            expect-modern: "yes"
           - python-version: "3.14"
             homeassistant: "2026.12.3"
             expect-modern: "yes"
