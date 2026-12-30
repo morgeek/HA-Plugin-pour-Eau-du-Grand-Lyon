@@ -1,0 +1,47 @@
+name: Release
+
+# Publie une release GitHub quand main contient une nouvelle version dans
+# manifest.json, une fois tous les tests passés sur ce commit.
+on:
+  workflow_run:
+    workflows: ["Tests & Validation"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publier la nouvelle version
+    runs-on: ubuntu-latest
+    # Uniquement un push sur main de ce dépôt : jamais une PR, un fork ou un tag.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Publier si la version n'a pas encore de tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("custom_components/eau_grand_lyon/manifest.json"))["version"])')"
+          tag="v${version}"
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/${tag}")" ]]; then
+            echo "${tag} existe déjà : rien à publier."
+            exit 0
+          fi
+          python3 scripts/check_release.py "${tag}"
+          python3 scripts/release_notes.py "${version}" > "${RUNNER_TEMP}/notes.md"
+          gh release create "${tag}" --target "${SHA}" --title "${tag}" --notes-file "${RUNNER_TEMP}/notes.md" --latest
