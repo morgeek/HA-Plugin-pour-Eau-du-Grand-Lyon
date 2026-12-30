@@ -144,6 +144,10 @@
     "long_outage": {
       "title": "Prolonged API outage (Eau du Grand Lyon)",
       "description": "The integration has not been able to synchronize with the server for more than 7 days. Please check your credentials and the official website status."
+    },
+    "public_invoice": {
+      "title": "Invoice readable without a password (Eau du Grand Lyon)",
+      "description": "An earlier version of the integration saved your invoice to `{path}`. Home Assistant serves this directory without a password: anyone who knows the address can read it.\n\nDelete this file, then reload the integration. Invoices are now downloaded directly in the browser."
     }
   },
   "services": {
@@ -167,11 +171,11 @@
     },
     "download_latest_invoice": {
       "name": "Télécharger la dernière facture",
-      "description": "Télécharge le duplicata PDF de la facture la plus récente que le portail rend téléchargeable.",
+      "description": "Télécharge le duplicata PDF de la facture la plus récente que le portail rend téléchargeable. Sans chemin, une notification propose un lien temporaire qui télécharge le PDF dans le navigateur.",
       "fields": {
         "path": {
           "name": "Chemin de destination",
-          "description": "Chemin complet du fichier PDF. Si omis, utilise automatiquement le dossier www de cette installation Home Assistant."
+          "description": "Facultatif. Chemin complet où enregistrer le PDF sur le serveur. Évitez le dossier www, lisible sans mot de passe."
         }
       }
     }

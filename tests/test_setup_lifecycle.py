@@ -294,21 +294,20 @@ class TestServiceHandlers:
         assert ".." not in notification["message"]
 
     @pytest.mark.asyncio
-    async def test_download_invoice_default_path_uses_instance_config_directory(self, tmp_path):
+    async def test_download_invoice_without_path_offers_signed_link_and_writes_nothing(self, tmp_path):
         coordinator = self._invoice_coordinator()
         hass, handlers = _service_hass(coordinator)
-        www_root = tmp_path / "bare-metal-config" / "www"
-        hass.config.path.return_value = str(www_root)
-        hass.config.is_allowed_path.return_value = True
+        hass.config_entries.async_entries.return_value[0].entry_id = "entry-1"
+        hass.config.path.return_value = str(tmp_path / "www")
         hass.services.async_call = AsyncMock()
 
         await handlers["download_latest_invoice"](MagicMock(data={}))
 
-        target = www_root / "eau_grand_lyon" / "latest_invoice.pdf"
-        assert target.read_bytes() == b"%PDF-test"
-        hass.config.is_allowed_path.assert_called_once_with(str(target))
-        notification = hass.services.async_call.await_args.args[2]
-        assert "/local/eau_grand_lyon/latest_invoice.pdf" in notification["message"]
+        coordinator.api.get_invoice_pdf.assert_not_awaited()
+        assert list(tmp_path.iterdir()) == []
+        message = hass.services.async_call.await_args.args[2]["message"]
+        assert 'href="/api/eau_grand_lyon/invoice/entry-1/API-ID-1?authSig=signed" target="_blank"' in message
+        assert "/local/" not in message
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("directory", ["exports", "www_fake"])

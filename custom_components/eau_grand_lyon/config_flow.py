@@ -279,17 +279,21 @@ class EauGrandLyonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class EauGrandLyonOptionsFlowHandler(config_entries.OptionsFlow):
     """Options : intervalle de mise à jour + tarif au m³."""
 
+    def _current_entry(self) -> EauGrandLyonConfigEntry:
+        """Entrée en cours de configuration ; Home Assistant 2024.11 n'expose pas ``config_entry``."""
+        entry = getattr(self, "config_entry", None) or self.hass.config_entries.async_get_entry(self.handler)
+        return cast("EauGrandLyonConfigEntry", entry)
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Étape unique : modification des options."""
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        opts: dict[str, Any] = dict(self.config_entry.options)
+        config_entry = self._current_entry()
+        opts: dict[str, Any] = dict(config_entry.options)
         current_interval = int(opts.get(CONF_UPDATE_INTERVAL_HOURS, DEFAULT_UPDATE_INTERVAL_HOURS))
         current_tarif = float(
-            opts[CONF_TARIF_M3]
-            if CONF_TARIF_M3 in opts
-            else self.config_entry.data.get(CONF_TARIF_M3, DEFAULT_TARIF_M3)
+            opts[CONF_TARIF_M3] if CONF_TARIF_M3 in opts else config_entry.data.get(CONF_TARIF_M3, DEFAULT_TARIF_M3)
         )
         current_tariff_mode = opts.get(CONF_TARIFF_MODE, DEFAULT_TARIFF_MODE)
         if current_tariff_mode not in TARIFF_MODES:

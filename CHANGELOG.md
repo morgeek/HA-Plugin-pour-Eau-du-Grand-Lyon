@@ -4,12 +4,20 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ## [Non publié]
 
+### Sécurité
+
+- **Facture PDF** : le bouton et le service `download_latest_invoice` n'enregistrent plus la facture dans le dossier `www`, que Home Assistant sert sans mot de passe. Une notification propose un lien temporaire, valable une heure, qui télécharge le PDF dans le navigateur sans rien écrire sur le serveur. L'enregistrement dans un fichier reste possible avec l'option `path`.
+- Une réparation Home Assistant signale la facture laissée dans `www` par les versions précédentes, pour que vous puissiez la supprimer.
+- Diagnostics : la commune et le réseau d'eau sont désormais masqués.
+
 ### Corrections
 
+- Home Assistant 2024.11 : le menu d'options s'ouvre de nouveau et les statistiques du tableau Énergie sont importées. Les deux échouaient sur cette version minimale.
 - Compatibilité avec Home Assistant 2027.9 et 2027.10 : le nettoyage de l'ancien appareil « compte » n'utilise plus `device_registry.devices` comme un dictionnaire (supprimé en 2027.9) ni `DeviceEntry.config_entries` (supprimé en 2027.10). Les versions prises en charge depuis 2024.11 gardent leur fonctionnement.
 
 ### Maintenance
 
+- CI : la validation HACS ne fait plus aucune exception, condition pour entrer dans le catalogue HACS par défaut.
 - Typage vérifié avec Home Assistant 2026.12.3, dont le moteur de validation est désormais `probatio`, ainsi que le flux de configuration.
 - Les tests sur un vrai Home Assistant échouent maintenant dès que l'intégration utilise une fonction dépréciée, pour être prévenu avant sa suppression.
 

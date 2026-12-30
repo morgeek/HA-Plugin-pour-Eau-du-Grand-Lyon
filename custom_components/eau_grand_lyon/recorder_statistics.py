@@ -212,21 +212,21 @@ def _metadata(
     unit: str,
     unit_class: str | None,
 ) -> "StatisticMetaData":
-    return cast(
-        StatisticMetaData,
-        {
-            **mean_kwargs,
-            "has_sum": True,
-            "name": name,
-            "source": DOMAIN,
-            "statistic_id": stat_id,
-            "unit_of_measurement": unit,
-            # Currency has no unit converter -> unit_class must be None (not
-            # "monetary"). Omitting it entirely is deprecated (removed in HA
-            # 2025.11); "monetary" is rejected as an unsupported converter.
-            "unit_class": unit_class,
-        },
-    )
+    metadata = {
+        **mean_kwargs,
+        "has_sum": True,
+        "name": name,
+        "source": DOMAIN,
+        "statistic_id": stat_id,
+        "unit_of_measurement": unit,
+    }
+    # Older Home Assistant versions reject the whole import on an unknown key.
+    if "unit_class" in getattr(StatisticMetaData, "__annotations__", ("unit_class",)):
+        # Currency has no unit converter -> unit_class must be None (not
+        # "monetary"). Omitting it entirely is deprecated (removed in HA
+        # 2025.11); "monetary" is rejected as an unsupported converter.
+        metadata["unit_class"] = unit_class
+    return cast(StatisticMetaData, metadata)
 
 
 async def async_inject_contract_statistics(

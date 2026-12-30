@@ -29,6 +29,12 @@ from .const import (
 )
 from .coordinator import EauGrandLyonCoordinator
 from .history import async_remove_entry_stores
+from .invoice import (
+    InvoiceDownloadView,
+    async_check_public_invoice,
+    async_signed_invoice_url,
+    latest_downloadable_invoice,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +58,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     existent même sans entrée chargée — critère Gold `action-setup`.
     """
     _async_setup_services(hass)
+    hass.http.register_view(InvoiceDownloadView())
     return True
 
 
@@ -100,6 +107,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EauGrandLyonConfigEntry)
         _async_reenable_formerly_disabled_defaults(hass, entry)
     except Exception:  # noqa: BLE001 - best-effort migration must never break setup
         _LOGGER.exception("Re-enabling formerly disabled entities failed")
+
+    try:
+        await async_check_public_invoice(hass)
+    except Exception:  # noqa: BLE001 - best-effort warning must never break setup
+        _LOGGER.exception("Checking for a publicly readable invoice failed")
 
     entry.async_on_unload(entry.add_update_listener(_async_update_options))
     return True
@@ -344,18 +356,29 @@ def _async_setup_services(hass: HomeAssistant) -> None:
                 translation_placeholders={"reason": str(err)},
             ) from err
 
-    async def async_handle_download_invoice(call: ServiceCall) -> None:
-        target_path = call.data.get("path") or os.path.join(
-            hass.config.path("www"),
-            DOMAIN,
-            "latest_invoice.pdf",
+    async def _notify_invoice(contract_ref: str, message: str) -> None:
+        await hass.services.async_call(
+            "persistent_notification",
+            "create",
+            {
+                "title": "Facture Eau du Grand Lyon",
+                "message": message,
+                "notification_id": f"eau_grand_lyon_invoice_{contract_ref}",
+            },
         )
+
+    async def async_handle_download_invoice(call: ServiceCall) -> None:
+        # Sans chemin, rien n'est écrit : la notification propose un lien temporaire
+        # qui télécharge le PDF dans le navigateur.
+        target_path = call.data.get("path")
         contract_ref_filter = call.data.get("contract_reference")
-        _validate_write_path(hass, target_path)
+        if target_path:
+            _validate_write_path(hass, target_path)
         found_invoice = False
 
-        for coord in _iter_coordinators(hass):
-            if not coord.data:
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            coord = getattr(entry, "runtime_data", None)
+            if coord is None or not coord.data:
                 continue
             for contract_ref, contract in coord.data.get("contracts", {}).items():
                 if contract_ref_filter and contract_ref != contract_ref_filter:
@@ -364,17 +387,20 @@ def _async_setup_services(hass: HomeAssistant) -> None:
                 if not factures:
                     continue
                 found_invoice = True
-                facture = next(
-                    (
-                        item
-                        for item in factures
-                        if item.get("id") not in (None, "") and item.get("telechargeable") is not False
-                    ),
-                    None,
-                )
+                facture = latest_downloadable_invoice(contract)
                 if facture is None:
                     continue
                 invoice_id = str(facture["id"])
+                if not target_path:
+                    url = async_signed_invoice_url(hass, entry.entry_id, invoice_id)
+                    # target="_blank" : sans lui, l'interface traite le lien comme une page interne.
+                    await _notify_invoice(
+                        contract_ref,
+                        f"Facture du contrat {contract_ref} prête. "
+                        f'<a href="{url}" target="_blank">Télécharger le PDF</a>\n\n'
+                        "Ce lien est valable une heure.",
+                    )
+                    return
                 try:
                     pdf_data = await coord.api.get_invoice_pdf(invoice_id)
                 except (
@@ -414,15 +440,7 @@ def _async_setup_services(hass: HomeAssistant) -> None:
                     notification_message = (
                         f"Facture du contrat {contract_ref} téléchargée dans :\n`{Path(target_path).resolve()}`"
                     )
-                await hass.services.async_call(
-                    "persistent_notification",
-                    "create",
-                    {
-                        "title": "Facture Eau du Grand Lyon",
-                        "message": notification_message,
-                        "notification_id": f"eau_grand_lyon_invoice_{contract_ref}",
-                    },
-                )
+                await _notify_invoice(contract_ref, notification_message)
                 return
 
         raise HomeAssistantError(

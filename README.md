@@ -162,14 +162,14 @@ Les seuils journalier et mensuel configurés dans l'espace fournisseur sont expo
 ### Services et utilitaires
 
 - **Export CSV** : service `eau_grand_lyon.export_data` pour sauvegarder l'historique en local.
-- **Téléchargement facture PDF** : service `eau_grand_lyon.download_latest_invoice` pour récupérer un duplicata disponible sur le portail.
+- **Téléchargement facture PDF** : service `eau_grand_lyon.download_latest_invoice` pour récupérer un duplicata disponible sur le portail, directement dans le navigateur.
 - **Réparations Home Assistant** : signalement d'une panne API prolongée de plus de sept jours.
 - **Santé Téléo** : signal et pile uniquement lorsque le portail fournit réellement ces données.
 
-Le bouton de téléchargement enregistre automatiquement les factures dans le
-dossier `www/eau_grand_lyon` propre à l'installation Home Assistant. Pour un
-autre répertoire de destination, celui-ci doit être autorisé dans
-`configuration.yaml` :
+Le bouton de téléchargement affiche une notification avec un lien valable une
+heure : le PDF se télécharge dans le navigateur et n'est pas enregistré sur le
+serveur. Pour l'enregistrer dans un fichier, indiquez un `path` au service. Son
+répertoire doit être autorisé dans `configuration.yaml` :
 
 ```yaml
 homeassistant:
@@ -299,7 +299,7 @@ Une fois configuré, les capteurs apparaîtront dans votre tableau de bord Home 
 | `eau_grand_lyon.export_data` | Exporte les consommations en CSV |
 | `eau_grand_lyon.download_latest_invoice` | Télécharge le dernier duplicata PDF que le portail marque comme disponible |
 
-Le dossier `www` réel de l'instance est autorisé automatiquement par Home Assistant pour le téléchargement. L'export et les chemins de facture personnalisés situés ailleurs doivent figurer dans `allowlist_external_dirs`.
+L'export et les chemins de facture personnalisés doivent figurer dans `allowlist_external_dirs`. Évitez le dossier `www` : Home Assistant l'autorise, mais ses fichiers sont lisibles sans mot de passe à l'adresse `/local/...`.
 
 ## Cas d'usage & Exemples
 
@@ -395,7 +395,7 @@ condition:
 action:
   - service: eau_grand_lyon.export_data
     data:
-      path: /config/www/eau_export_{{ now().strftime('%Y-%m') }}.csv
+      path: /config/exports/eau_export_{{ now().strftime('%Y-%m') }}.csv
 ```
 
 ### Formulations prédictives
@@ -491,7 +491,7 @@ Après la mise à jour, Home Assistant peut conserver l'ancien nom personnalisé
 
 ### Le téléchargement de facture ne fonctionne pas
 
-La route actuelle du portail (`/factures/{id}/duplicata`) utilise l'identifiant interne de la facture, au lieu de sa référence lisible. Le bouton est indisponible si aucun document n'est annoncé comme téléchargeable. Sans chemin explicite, le fichier est enregistré sous le dossier `www/eau_grand_lyon` réel de l'instance, y compris sur une installation bare metal. Un lien `/local/...` est ajouté uniquement lorsque le fichier se trouve réellement sous ce dossier `www` ; ailleurs, la notification indique seulement le chemin de sauvegarde local.
+La route actuelle du portail (`/factures/{id}/duplicata`) utilise l'identifiant interne de la facture, au lieu de sa référence lisible. Le bouton est indisponible si aucun document n'est annoncé comme téléchargeable. Le lien de la notification expire après une heure : appuyez de nouveau sur le bouton pour en obtenir un autre.
 
 Vérifiez ensuite :
 

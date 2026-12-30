@@ -44,6 +44,7 @@ def _stub_homeassistant() -> None:
 
     _make_module(
         "homeassistant.core",
+        callback=lambda func: func,
         HomeAssistant=MagicMock,
         HomeAssistantError=_HomeAssistantError,
         ServiceValidationError=_ServiceValidationError,
@@ -168,7 +169,7 @@ def _stub_homeassistant() -> None:
     _make_module(
         "homeassistant.components.recorder.models",
         StatisticData=MagicMock,
-        StatisticMetaData=MagicMock,
+        StatisticMetaData=types.SimpleNamespace(__annotations__={"unit_class": str}),
     )
     _make_module(
         "homeassistant.components.recorder.statistics",
@@ -225,6 +226,17 @@ def _stub_homeassistant() -> None:
     sys.modules["homeassistant.util.dt"] = _dt_util
     _make_module("homeassistant.util", dt=_dt_util)
     _make_module("aiohttp")
+    _make_module(
+        "aiohttp.web",
+        Request=object,
+        Response=lambda **kwargs: types.SimpleNamespace(**{"status": 200, **kwargs}),
+    )
+    sys.modules["aiohttp"].web = sys.modules["aiohttp.web"]
+    _make_module("homeassistant.components.http", KEY_HASS="hass", HomeAssistantView=object)
+    _make_module(
+        "homeassistant.components.http.auth",
+        async_sign_path=lambda hass, path, expiration, **kwargs: f"{path}?authSig=signed",
+    )
 
     # voluptuous stub — only the parts config_flow uses
     class _Range:

@@ -4,7 +4,7 @@
   "after_dependencies": ["recorder"],
   "codeowners": ["@morgeek"],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": ["http"],
   "documentation": "https://github.com/morgeek/HA-Plugin-pour-Eau-du-Grand-Lyon",
   "integration_type": "service",
   "iot_class": "cloud_polling",

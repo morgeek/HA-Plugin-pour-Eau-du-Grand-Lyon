@@ -37,6 +37,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: EauGran
         "reference_pds",
         "id",
         "contrat_id",
+        "commune",
+        "commune_code",
+        "code_commune",
+        "code_reseau",
+        "nom_reseau",
     }
 
     coordinator = entry.runtime_data
