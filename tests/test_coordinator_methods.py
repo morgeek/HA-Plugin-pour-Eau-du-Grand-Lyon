@@ -745,6 +745,7 @@ class TestCoordinatorFetchOrchestration:
         coord._daily_history = {}
         coord._monthly_history = {}
         cycle_api = MagicMock()
+        cycle_api.get_factures_contrat = AsyncMock(return_value=[])
         cycle_api.get_monthly_consumptions = AsyncMock(
             return_value=[
                 {"mois": 6, "annee": 2026, "consommation": 8.0},
@@ -824,6 +825,7 @@ class TestCoordinatorFetchOrchestration:
         coord._monthly_history = {}
         month_start = analytics.local_now().replace(day=1)
         cycle_api = MagicMock()
+        cycle_api.get_factures_contrat = AsyncMock(return_value=[{"id": "F1", "reference": "INV-9", "montantTTC": 50}])
         cycle_api.get_monthly_consumptions = AsyncMock(return_value=[{"mois": 6, "annee": 2026, "consommation": 8.0}])
         daily = [
             {"date": month_start.strftime("%Y-%m-%d"), "consommation_m3": 0.5, "index_m3": "100.5"},
@@ -854,6 +856,9 @@ class TestCoordinatorFetchOrchestration:
         assert result["consommation_mois_en_cours_m3"] == 1.2
         assert result["jours_ecoules_mois_en_cours"] == 2
         assert result["cout_mois_en_cours_eur"] == round(1.2 * result["tarif_m3"], 2)
+        # Sans lien vers le contrat dans la réponse, la facture est quand même rattachée.
+        assert result["derniere_facture"]["reference"] == "INV-9"
+        assert result["derniere_facture"]["contrat_id"] == "C1"
 
     @pytest.mark.asyncio
     async def test_process_contract_keeps_consumptions_when_secondary_endpoints_fail(self):
@@ -862,6 +867,7 @@ class TestCoordinatorFetchOrchestration:
         coord._daily_history = {}
         coord._monthly_history = {}
         cycle_api = MagicMock()
+        cycle_api.get_factures_contrat = AsyncMock(side_effect=ApiError("indisponible"))
         cycle_api.get_monthly_consumptions = AsyncMock(
             return_value=[
                 {"mois": 6, "annee": 2026, "consommation": 8.0},

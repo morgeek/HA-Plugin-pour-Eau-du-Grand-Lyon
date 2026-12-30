@@ -772,6 +772,7 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
                 {"annee": current_year, "tranches": []},
             ),
         )
+        raw_factures_contrat = await _optional_contract_data("factures", ref, cycle_api.get_factures_contrat(cid), [])
         consos = cast(list[MonthlyConsumption], EauGrandLyonApi.format_consumptions(raw_consos))
         consos_journalieres = cast(list[DailyConsumption], raw_daily_data["entries"])
         consos_journalieres = merge_daily_history(
@@ -811,7 +812,13 @@ class EauGrandLyonCoordinator(DataUpdateCoordinator[EauGrandLyonData]):
         annee_dernier_mois = consos[-1].get("annee") if consos else current_year
         conso_cumulee_annee_facturee = sum(e["consommation_m3"] for e in consos if e.get("annee") == annee_dernier_mois)
 
-        factures_contrat = [f for f in factures if str(f.get("contrat_id") or "") == str(cid)]
+        # La liste globale ne sert plus que de secours : le portail peut y omettre
+        # le contrat de chaque facture.
+        factures_contrat = cast(list[InvoiceData], EauGrandLyonApi.format_factures(raw_factures_contrat))
+        for facture in factures_contrat:
+            facture["contrat_id"] = cid
+        if not factures_contrat:
+            factures_contrat = [f for f in factures if str(f.get("contrat_id") or "") == str(cid)]
         derniere_facture = factures_contrat[0] if factures_contrat else None
         billing = self._calculate_billing(
             details,

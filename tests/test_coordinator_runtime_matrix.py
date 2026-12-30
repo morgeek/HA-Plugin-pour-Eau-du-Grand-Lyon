@@ -280,6 +280,7 @@ async def test_recorder_absence_daily_index_and_cycle_cache_wrappers(monkeypatch
         "get_alertes",
         "get_interventions",
         "get_factures",
+        "get_factures_contrat",
         "get_monthly_consumptions",
         "get_daily_consumptions",
         "get_alerte_surconsommation",
@@ -296,6 +297,7 @@ async def test_recorder_absence_daily_index_and_cycle_cache_wrappers(monkeypatch
     assert await cycle.get_alertes() == "get_alertes"
     assert await cycle.get_interventions() == "get_interventions"
     assert await cycle.get_factures() == "get_factures"
+    assert await cycle.get_factures_contrat("C1") == "get_factures_contrat"
     assert await cycle.get_monthly_consumptions("C1") == "get_monthly_consumptions"
     assert await cycle.get_daily_consumptions("C1", 30) == "get_daily_consumptions"
     assert await cycle.get_alerte_surconsommation("C1") == "get_alerte_surconsommation"

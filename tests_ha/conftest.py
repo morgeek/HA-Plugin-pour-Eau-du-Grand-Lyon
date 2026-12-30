@@ -83,7 +83,6 @@ RAW_INVOICES: list[dict[str, Any]] = [
         "montantTTC": 120.5,
         "montantHT": 100.0,
         "consommationTotale": {"value": 30, "unit": "m3"},
-        "contrat": {"id": "C1"},
         "telechargeable": True,
     }
 ]
@@ -124,7 +123,8 @@ def mock_api() -> Generator[dict[str, AsyncMock]]:
     mocks: dict[str, AsyncMock] = {
         "get_contracts": AsyncMock(return_value=[RAW_CONTRACT]),
         "get_alertes": AsyncMock(return_value=[]),
-        "get_factures": AsyncMock(return_value=RAW_INVOICES),
+        "get_factures": AsyncMock(return_value=[]),
+        "get_factures_contrat": AsyncMock(return_value=RAW_INVOICES),
         "get_interventions": AsyncMock(return_value=[]),
         "get_monthly_consumptions": AsyncMock(return_value=RAW_MONTHLY),
         "get_daily_consumptions": AsyncMock(side_effect=lambda *args, **kwargs: daily_response()),

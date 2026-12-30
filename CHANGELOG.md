@@ -12,6 +12,7 @@ Tous les changements notables apportés à cette intégration seront documentés
 
 ### Corrections
 
+- **Factures absentes** : les factures sont demandées contrat par contrat, comme le fait le portail. Avec la liste globale, elles pouvaient n'être rattachées à aucun contrat, ce qui laissait le bouton de téléchargement et le capteur « Dernière facture » indisponibles.
 - Home Assistant 2024.11 : le menu d'options s'ouvre de nouveau et les statistiques du tableau Énergie sont importées. Les deux échouaient sur cette version minimale.
 - Compatibilité avec Home Assistant 2027.9 et 2027.10 : le nettoyage de l'ancien appareil « compte » n'utilise plus `device_registry.devices` comme un dictionnaire (supprimé en 2027.9) ni `DeviceEntry.config_entries` (supprimé en 2027.10). Les versions prises en charge depuis 2024.11 gardent leur fonctionnement.
 
