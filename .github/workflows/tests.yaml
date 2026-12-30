@@ -9,6 +9,10 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+  # Chaque lundi : détecte une dépendance ou un Home Assistant devenu incompatible
+  # sans attendre la prochaine modification du dépôt.
+  schedule:
+    - cron: "17 5 * * 1"
   workflow_dispatch: {}
 
 jobs:
@@ -43,11 +47,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
-          cache-dependency-path: ".github/workflows/tests.yaml"
+          cache-dependency-path: ".github/requirements/*.txt"
 
       - name: Install dependencies
         run: |
-          pip install pytest pytest-asyncio pytest-cov voluptuous ruff==0.16.9
+          pip install -r .github/requirements/tests.txt
 
       # Règles et longueur de ligne dans ruff.toml.
       - name: Lint with ruff
@@ -116,16 +120,33 @@ jobs:
         with:
           python-version: "3.14"
           cache: "pip"
-          cache-dependency-path: ".github/workflows/tests.yaml"
+          cache-dependency-path: ".github/requirements/*.txt"
 
       # Version alignée sur Home Assistant 2026.8.1, comme le job de typage.
-      # habluetooth : version exigée par ce Home Assistant (package_constraints.txt).
-      # Sans épinglage, pip installe la dernière, incompatible depuis la 10.0.1.
-      # À mettre à jour en même temps que pytest-homeassistant-custom-component.
       - name: Install pytest-homeassistant-custom-component
-        run: pip install pytest-homeassistant-custom-component==0.13.355 habluetooth==6.26.5
+        run: scripts/install_ha_tests.sh
 
       - name: Setup, entités, statistiques Recorder et blueprints dans un vrai Home Assistant
+        run: pytest tests_ha -p no:cacheprovider
+
+  ha-latest:
+    name: Intégration HA (dernière version)
+    # Hors PR : une nouvelle version de Home Assistant ne doit pas bloquer une fusion.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install latest pytest-homeassistant-custom-component
+        run: scripts/install_ha_tests.sh --latest
+
+      - name: Tests dans le dernier Home Assistant
         run: pytest tests_ha -p no:cacheprovider
 
   typing:
@@ -141,7 +162,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install dependencies
-        run: pip install mypy==2.3.1 homeassistant==2026.8.1
+        run: pip install -r .github/requirements/typing.txt
 
       - name: Run mypy
         run: mypy custom_components/eau_grand_lyon/
