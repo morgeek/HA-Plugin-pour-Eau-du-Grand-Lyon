@@ -330,6 +330,38 @@ class TestLegacyDeviceCleanup:
             {(DOMAIN, "e1_REF1")},
         ]
 
+    def test_cleanup_without_apis_removed_in_2027(self, monkeypatch):
+        """HA 2027.9 : ``devices`` n'est plus un mapping ; 2027.10 : plus de ``config_entries``."""
+
+        def modern_device(device_id, identifier, *, via_device_id=None):
+            return SimpleNamespace(
+                id=device_id, identifiers={(DOMAIN, identifier)}, config_entry_id="e1", via_device_id=via_device_id
+            )
+
+        class Registry:
+            def __init__(self, *devices):
+                self.devices = devices
+                self.removed = []
+
+            def async_get_device_by_identifier(self, identifier, config_entry_id):
+                return next((d for d in self.devices if identifier in d.identifiers), None)
+
+            def async_remove_device(self, device_id):
+                self.removed.append(device_id)
+
+        entry, _, _ = self._setup_registries(monkeypatch)
+        devices = [modern_device("legacy", "e1"), modern_device("device-REF1", "e1_REF1")]
+        child = modern_device("child", "other_device", via_device_id="legacy")
+
+        registry = Registry(*devices, child)
+        monkeypatch.setattr("custom_components.eau_grand_lyon.dr.async_get", lambda hass: registry)
+        assert _async_cleanup_legacy_device(MagicMock(), entry) is False
+        assert registry.removed == []
+
+        registry = Registry(*devices)
+        assert _async_cleanup_legacy_device(MagicMock(), entry) is True
+        assert registry.removed == ["legacy"]
+
 
 class TestReenableFormerlyDisabledDefaults:
     @staticmethod

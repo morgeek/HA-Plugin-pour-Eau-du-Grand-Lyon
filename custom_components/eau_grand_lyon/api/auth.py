@@ -343,9 +343,10 @@ class EauGrandLyonAuth:
             keys = list(result.keys()) if isinstance(result, dict) else type(result).__name__
             raise AuthenticationError(f"Pas d'access_token dans la reponse (clés: {keys})")
 
-        self._access_token = result["access_token"]
+        access_token: str = result["access_token"]
+        self._access_token = access_token
         _LOGGER.debug("Authentification reussie cid=%s", correlation_id)
-        return self._access_token
+        return access_token
 
     async def revoke_token(self, correlation_id: str | None = None) -> None:
         if not self._access_token:

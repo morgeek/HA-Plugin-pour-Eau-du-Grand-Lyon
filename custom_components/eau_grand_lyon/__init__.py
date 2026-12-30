@@ -6,7 +6,7 @@ import csv
 import logging
 import os
 from pathlib import Path
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -155,6 +155,32 @@ def _get_device_by_identifier(
     return device_registry.async_get_device(identifiers={identifier})
 
 
+def _iter_devices(device_registry: dr.DeviceRegistry) -> Iterator[dr.DeviceEntry]:
+    """Iterate over the registered devices on every supported Home Assistant.
+
+    Iterating ``devices`` yields the entries on recent releases, where mapping
+    access is deprecated (removed in 2027.9), but yields the ids on older ones,
+    where ``devices`` is a real mapping.
+    """
+    devices = device_registry.devices
+    if isinstance(devices, Mapping):
+        yield from devices.values()
+    else:
+        yield from devices
+
+
+def _device_config_entry_ids(device: dr.DeviceEntry) -> set[str]:
+    """Return the config entries owning a device on every supported Home Assistant.
+
+    A device belongs to a single config entry on recent releases, where
+    ``config_entries`` is deprecated (removed in 2027.10).
+    """
+    config_entry_id = getattr(device, "config_entry_id", None)
+    if config_entry_id is not None:
+        return {config_entry_id}
+    return set(device.config_entries)
+
+
 def _async_cleanup_legacy_device(hass: HomeAssistant, entry: EauGrandLyonConfigEntry) -> bool:
     """Remove the exact legacy account device only when it is demonstrably orphaned.
 
@@ -173,7 +199,7 @@ def _async_cleanup_legacy_device(hass: HomeAssistant, entry: EauGrandLyonConfigE
     if legacy_device is None or legacy_device.identifiers != {legacy_identifier}:
         return False
 
-    other_config_entries = set(legacy_device.config_entries) - {entry.entry_id}
+    other_config_entries = _device_config_entry_ids(legacy_device) - {entry.entry_id}
     if other_config_entries:
         _LOGGER.warning(
             "Keeping legacy device %s: shared with config entries %s",
@@ -182,7 +208,7 @@ def _async_cleanup_legacy_device(hass: HomeAssistant, entry: EauGrandLyonConfigE
         )
         return False
 
-    for device in device_registry.devices.values():
+    for device in _iter_devices(device_registry):
         if device.id != legacy_device.id and device.via_device_id == legacy_device.id:
             _LOGGER.warning("Keeping legacy device %s: device %s depends on it", legacy_device.id, device.id)
             return False

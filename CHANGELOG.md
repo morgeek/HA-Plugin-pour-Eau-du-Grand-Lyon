@@ -2,6 +2,17 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
+## [Non publié]
+
+### Corrections
+
+- Compatibilité avec Home Assistant 2027.9 et 2027.10 : le nettoyage de l'ancien appareil « compte » n'utilise plus `device_registry.devices` comme un dictionnaire (supprimé en 2027.9) ni `DeviceEntry.config_entries` (supprimé en 2027.10). Les versions prises en charge depuis 2024.11 gardent leur fonctionnement.
+
+### Maintenance
+
+- Typage vérifié avec Home Assistant 2026.12.3, dont le moteur de validation est désormais `probatio`, ainsi que le flux de configuration.
+- Les tests sur un vrai Home Assistant échouent maintenant dès que l'intégration utilise une fonction dépréciée, pour être prévenu avant sa suppression.
+
 ## [3.8.0] - 2026-12-29
 
 ### Ajouts

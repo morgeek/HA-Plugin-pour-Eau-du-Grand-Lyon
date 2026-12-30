@@ -95,6 +95,19 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> Generat
     yield
 
 
+@pytest.fixture(autouse=True)
+def fail_on_deprecated_usage(caplog: pytest.LogCaptureFixture) -> Generator[None]:
+    """Échoue si Home Assistant signale une fonction dépréciée utilisée par l'intégration."""
+    yield
+    reported = [
+        message
+        for phase in ("setup", "call")
+        for message in (record.getMessage() for record in caplog.get_records(phase))
+        if DOMAIN in message and ("will stop working in Home Assistant" in message or "deprecated" in message)
+    ]
+    assert not reported, "\n".join(reported)
+
+
 @pytest.fixture
 def mock_api() -> Generator[dict[str, AsyncMock]]:
     """Remplace les appels réseau ; les parseurs et le coordinator restent réels."""
