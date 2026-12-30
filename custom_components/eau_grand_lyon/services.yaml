@@ -28,15 +28,15 @@ download_latest_invoice:
   name: Télécharger la dernière facture
   description: >
     Télécharge le duplicata PDF de la facture la plus récente que le portail
-    rend téléchargeable et l'enregistre localement. Si un contrat est spécifié,
-    télécharge sa facture.
+    rend téléchargeable. Sans chemin, une notification propose un lien
+    temporaire qui télécharge le PDF dans le navigateur.
   fields:
     path:
       name: Chemin de destination
       description: >
-        Chemin complet du fichier PDF. Si omis, utilise le dossier www de
-        l'installation Home Assistant.
-      example: "/home/homeassistant/.homeassistant/www/eau_grand_lyon/derniere_facture.pdf"
+        Facultatif. Chemin complet où enregistrer le PDF sur le serveur. Évitez
+        le dossier www, lisible sans mot de passe.
+      example: "/config/exports/derniere_facture.pdf"
       required: false
       selector:
         text:

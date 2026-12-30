@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -148,3 +149,11 @@ def test_consumption_after_ignores_departure_day_and_malformed_entries():
     ]
     assert analytics.consumption_after(daily, date(2026, 10, 10)) == (0.002, 2)
     assert analytics.consumption_after([], date(2026, 10, 10)) == (0.0, 0)
+
+
+@pytest.mark.parametrize("supported", [True, False])
+def test_unit_class_is_sent_only_to_versions_that_know_it(monkeypatch, supported):
+    annotations = {"unit_class": str} if supported else {"has_mean": bool}
+    monkeypatch.setattr(stats_module, "StatisticMetaData", SimpleNamespace(__annotations__=annotations))
+    metadata = stats_module._metadata({"has_mean": False}, "Eau", "eau_grand_lyon:water", "m³", "volume")
+    assert ("unit_class" in metadata) is supported

@@ -438,11 +438,11 @@
     },
     "download_latest_invoice": {
       "name": "Download latest invoice",
-      "description": "Downloads the PDF duplicate of the latest invoice made downloadable by the portal.",
+      "description": "Downloads the PDF duplicate of the latest invoice made downloadable by the portal. Without a path, a notification offers a temporary link that downloads the PDF in the browser.",
       "fields": {
         "path": {
           "name": "Destination path",
-          "description": "Full path of the PDF file. When omitted, the Home Assistant installation's www directory is used automatically."
+          "description": "Optional. Full path where the PDF is saved on the server. Avoid the www directory, which can be read without a password."
         }
       }
     }
@@ -451,6 +451,10 @@
     "long_outage": {
       "title": "Prolonged API outage (Eau du Grand Lyon)",
       "description": "The integration has not been able to synchronize with the server for more than 7 days. Please check your credentials and the official website status."
+    },
+    "public_invoice": {
+      "title": "Invoice readable without a password (Eau du Grand Lyon)",
+      "description": "An earlier version of the integration saved your invoice to `{path}`. Home Assistant serves this directory without a password: anyone who knows the address can read it.\n\nDelete this file, then reload the integration. Invoices are now downloaded directly in the browser."
     }
   }
 }

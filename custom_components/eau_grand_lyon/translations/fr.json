@@ -144,6 +144,10 @@
     "long_outage": {
       "title": "Panne API prolongée (Eau du Grand Lyon)",
       "description": "L'intégration n'a pas pu se synchroniser avec le serveur depuis plus de 7 jours. \n\n**Actions recommandées :**\n1. Vérifiez que vos identifiants sont toujours valides sur le site officiel.\n2. Vérifiez si le site `agence.eaudugrandlyon.com` est en maintenance.\n3. Essayez de recharger l'intégration."
+    },
+    "public_invoice": {
+      "title": "Facture lisible sans mot de passe (Eau du Grand Lyon)",
+      "description": "Une ancienne version de l'intégration a enregistré votre facture dans `{path}`. Home Assistant sert ce dossier sans mot de passe : toute personne connaissant l'adresse peut la lire.\n\nSupprimez ce fichier, puis rechargez l'intégration. Les factures se téléchargent désormais directement dans le navigateur."
     }
   },
   "entity": {
@@ -444,11 +448,11 @@
     },
     "download_latest_invoice": {
       "name": "Télécharger la dernière facture",
-      "description": "Télécharge le duplicata PDF de la facture la plus récente que le portail rend téléchargeable.",
+      "description": "Télécharge le duplicata PDF de la facture la plus récente que le portail rend téléchargeable. Sans chemin, une notification propose un lien temporaire qui télécharge le PDF dans le navigateur.",
       "fields": {
         "path": {
           "name": "Chemin de destination",
-          "description": "Chemin complet du fichier PDF. Si omis, utilise automatiquement le dossier www de cette installation Home Assistant."
+          "description": "Facultatif. Chemin complet où enregistrer le PDF sur le serveur. Évitez le dossier www, lisible sans mot de passe."
         }
       }
     }
