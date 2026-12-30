@@ -82,3 +82,14 @@ async def test_invoice_left_in_www_is_reported(tmp_path, monkeypatch, present):
 
     assert registry.async_create_issue.called is present
     assert registry.async_delete_issue.called is not present
+
+
+async def test_link_survives_the_portal_changing_the_invoice_id():
+    entry = _entry()
+    (invoice,) = entry.runtime_data.data["contracts"]["REF1"]["factures"]
+    invoice["reference"] = "FAC1"
+    key = invoice_module.invoice_key(invoice)
+    invoice["id"] = "nouvel-id"
+    response = await InvoiceDownloadView().get(_request(entry), "entry-1", key)
+    assert response.status == 200
+    entry.runtime_data.api.get_invoice_pdf.assert_awaited_once_with("nouvel-id")

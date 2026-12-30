@@ -306,7 +306,7 @@ class TestServiceHandlers:
         coordinator.api.get_invoice_pdf.assert_not_awaited()
         assert list(tmp_path.iterdir()) == []
         message = hass.services.async_call.await_args.args[2]["message"]
-        assert 'href="/api/eau_grand_lyon/invoice/entry-1/API-ID-1?authSig=signed" target="_blank"' in message
+        assert 'href="/api/eau_grand_lyon/invoice/entry-1/INV-1?authSig=signed" target="_blank"' in message
         assert "/local/" not in message
 
     @pytest.mark.asyncio

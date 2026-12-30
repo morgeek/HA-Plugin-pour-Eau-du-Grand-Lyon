@@ -33,6 +33,7 @@ from .invoice import (
     InvoiceDownloadView,
     async_check_public_invoice,
     async_signed_invoice_url,
+    invoice_key,
     latest_downloadable_invoice,
 )
 
@@ -392,7 +393,7 @@ def _async_setup_services(hass: HomeAssistant) -> None:
                     continue
                 invoice_id = str(facture["id"])
                 if not target_path:
-                    url = async_signed_invoice_url(hass, entry.entry_id, invoice_id)
+                    url = async_signed_invoice_url(hass, entry.entry_id, invoice_key(facture))
                     # target="_blank" : sans lui, l'interface traite le lien comme une page interne.
                     await _notify_invoice(
                         contract_ref,

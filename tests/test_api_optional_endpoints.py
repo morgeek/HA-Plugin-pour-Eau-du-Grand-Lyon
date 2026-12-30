@@ -210,6 +210,22 @@ class TestOptionalEndpointParsing:
 
         assert await api.get_courbe_de_charge("C1", nb_jours=7) == []
 
+    def test_invoice_formatter_accepts_amounts_with_currency(self):
+        (result,) = EauGrandLyonApi.format_factures(
+            [
+                {
+                    "id": "API-ID-3",
+                    "reference": "INV-3",
+                    "montantHT": {"value": 100.0, "currency": "EUR"},
+                    "montantTTC": {"value": 120.5, "currency": "EUR"},
+                    "consommationTotale": {"value": 30.0, "unit": "m³"},
+                    "statutReglement": {"code": "1", "libelle": "payée"},
+                }
+            ]
+        )
+        assert (result["montant_ht"], result["montant_ttc"], result["volume_m3"]) == (100.0, 120.5, 30.0)
+        assert result["telechargeable"] is True
+
     @pytest.mark.asyncio
     async def test_siamm_returns_mapping_only(self):
         api = _api()

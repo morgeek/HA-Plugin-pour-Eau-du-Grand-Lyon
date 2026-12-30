@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-INVOICE_URL = "/api/eau_grand_lyon/invoice/{entry_id}/{invoice_id}"
+INVOICE_URL = "/api/eau_grand_lyon/invoice/{entry_id}/{key}"
 LINK_VALIDITY = timedelta(hours=1)
 PUBLIC_INVOICE_ISSUE = "public_invoice"
 
@@ -47,14 +47,19 @@ def latest_downloadable_invoice(contract: Mapping[str, Any]) -> dict[str, Any] |
     )
 
 
+def invoice_key(invoice: Mapping[str, Any]) -> str:
+    """Clé stable d'une facture : le portail change son ``id`` à chaque réponse."""
+    return str(invoice.get("reference") or invoice.get("id"))
+
+
 @callback
-def async_signed_invoice_url(hass: HomeAssistant, entry_id: str, invoice_id: str) -> str:
+def async_signed_invoice_url(hass: HomeAssistant, entry_id: str, key: str) -> str:
     """Retourne un lien temporaire, utilisable sans en-tête d'authentification."""
-    path = INVOICE_URL.format(entry_id=quote(entry_id, safe=""), invoice_id=quote(invoice_id, safe=""))
+    path = INVOICE_URL.format(entry_id=quote(entry_id, safe=""), key=quote(key, safe=""))
     return async_sign_path(hass, path, LINK_VALIDITY, use_content_user=True)
 
 
-def _known_invoice(entry: EauGrandLyonConfigEntry | None, invoice_id: str) -> dict[str, Any] | None:
+def _known_invoice(entry: EauGrandLyonConfigEntry | None, key: str) -> dict[str, Any] | None:
     """Retourne la facture seulement si elle appartient à un contrat de cette entrée."""
     if entry is None or entry.domain != DOMAIN:
         return None
@@ -62,7 +67,7 @@ def _known_invoice(entry: EauGrandLyonConfigEntry | None, invoice_id: str) -> di
     contracts = ((coordinator.data or {}) if coordinator is not None else {}).get("contracts", {})
     for contract in contracts.values():
         for invoice in contract.get("factures", []):
-            if str(invoice.get("id")) == invoice_id and invoice.get("telechargeable") is not False:
+            if invoice_key(invoice) == key and invoice.get("telechargeable") is not False:
                 return dict(invoice)
     return None
 
@@ -74,15 +79,15 @@ class InvoiceDownloadView(HomeAssistantView):
     name = "api:eau_grand_lyon:invoice"
     requires_auth = True
 
-    async def get(self, request: web.Request, entry_id: str, invoice_id: str) -> web.Response:
+    async def get(self, request: web.Request, entry_id: str, key: str) -> web.Response:
         """Demande le PDF au portail et le transmet au navigateur."""
         entry = request.app[KEY_HASS].config_entries.async_get_entry(entry_id)
-        invoice = _known_invoice(entry, invoice_id)
+        invoice = _known_invoice(entry, key)
         if entry is None or invoice is None:
             return web.Response(status=HTTPStatus.NOT_FOUND, text="Facture introuvable.")
 
         try:
-            pdf_data = await entry.runtime_data.api.get_invoice_pdf(invoice_id)
+            pdf_data = await entry.runtime_data.api.get_invoice_pdf(str(invoice["id"]))
         except (NetworkError, WafBlockedError, ApiError, AuthenticationError, OSError, ValueError, KeyError) as err:
             _LOGGER.warning("Téléchargement de la facture impossible : %s", err)
             return web.Response(
