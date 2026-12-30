@@ -3,15 +3,26 @@
 import pytest
 
 from custom_components.eau_grand_lyon.billing import (
+    OFFICIAL_2026_GRID,
     OFFICIAL_2026_OTHER_VARIABLE_TTC_M3,
     OFFICIAL_2026_TIER_2_TOTAL_TTC_M3,
+    TariffGrid,
     build_billing_data,
     effective_invoice_rate,
     linear_estimate,
     official_2026_estimate,
     official_2026_subscription,
+    tariff_grid_from_options,
 )
-from custom_components.eau_grand_lyon.const import TARIFF_MODE_MANUAL, TARIFF_MODE_OFFICIAL_2026
+from custom_components.eau_grand_lyon.const import (
+    CONF_GRID_OTHER,
+    CONF_GRID_SUBSCRIPTION,
+    CONF_GRID_TIER_2,
+    CONF_GRID_TIER_3,
+    TARIFF_MODE_LATEST_INVOICE,
+    TARIFF_MODE_MANUAL,
+    TARIFF_MODE_OFFICIAL_2026,
+)
 
 
 def test_anonymized_real_invoice_reference_totals_328_42():
@@ -137,3 +148,46 @@ def test_build_billing_data_cout_mois_courant_eur_is_none_without_current_consum
         180.0,
     )
     assert result["cout_mois_courant_eur"] is None
+
+
+# ── Prix de la grille officielle modifiables dans les options ──
+
+
+def _official(grid: TariffGrid, latest_invoice=None, mode=TARIFF_MODE_OFFICIAL_2026):
+    return build_billing_data(mode, {"calibre_compteur": "DN15"}, latest_invoice, 10.0, 200.0, 60.0, 4.0, 0.0, grid)
+
+
+def test_grid_without_options_is_the_built_in_grid():
+    assert tariff_grid_from_options({}) == OFFICIAL_2026_GRID
+    assert _official(OFFICIAL_2026_GRID)["tariff_source"] == "official_2026_dn15"
+
+
+@pytest.mark.parametrize("value", [None, "", "abc", -1, float("nan"), float("inf"), True, [1]])
+def test_unusable_grid_option_keeps_the_built_in_price(value):
+    keys = (CONF_GRID_TIER_2, CONF_GRID_TIER_3, CONF_GRID_OTHER, CONF_GRID_SUBSCRIPTION)
+    assert tariff_grid_from_options(dict.fromkeys(keys, value)) == OFFICIAL_2026_GRID
+
+
+def test_custom_grid_prices_apply_to_every_tier_and_to_the_subscription():
+    grid = tariff_grid_from_options(
+        {CONF_GRID_TIER_2: 1.5, CONF_GRID_TIER_3: 3.0, CONF_GRID_OTHER: 2.0, CONF_GRID_SUBSCRIPTION: 60.0}
+    )
+    result = _official(grid)
+    # 200 m³ : 12 gratuits, 168 en tranche 2, 20 en tranche 3, redevances sur les 200.
+    assert result["cout_annuel_eur"] == 168 * 1.5 + 20 * 3.0 + 200 * 2.0 + 60.0
+    # 10 m³ en tranche 2 et un douzième de l'abonnement.
+    assert result["cout_mois_courant_eur"] == 10 * 3.5 + 5.0
+    assert result["tarif_m3"] == 3.5
+    assert result["subscription_annual"] == 60.0
+    assert result["tariff_source"] == "official_2026_dn15_custom"
+
+
+def test_single_custom_price_keeps_the_rest_of_the_grid():
+    result = _official(tariff_grid_from_options({CONF_GRID_TIER_2: 0}))
+    assert result["tarif_m3"] == pytest.approx(OFFICIAL_2026_OTHER_VARIABLE_TTC_M3)
+    assert result["subscription_annual"] == 50.66
+
+
+def test_custom_grid_is_used_when_no_invoice_is_usable():
+    grid = tariff_grid_from_options({CONF_GRID_TIER_2: 1.5, CONF_GRID_OTHER: 2.0})
+    assert _official(grid, mode=TARIFF_MODE_LATEST_INVOICE)["tarif_m3"] == 3.5

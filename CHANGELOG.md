@@ -2,6 +2,12 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
+## [3.8.0] - 2026-12-29
+
+### Ajouts
+
+- **Prix de la grille officielle modifiables** : quatre nouvelles options (eau potable tranches 2 et 3, assainissement et redevances, abonnement) permettent de saisir les tarifs d'une nouvelle année sans attendre une mise à jour de l'intégration. Un champ laissé vide garde le prix de la grille 2026 intégrée. L'attribut de source du tarif se termine par `_custom` quand au moins un prix est modifié.
+
 ## [3.7.2] - 2026-12-23
 
 ### Corrections

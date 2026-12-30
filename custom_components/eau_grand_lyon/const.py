@@ -41,6 +41,14 @@ TARIFF_MODES = [
 ]
 DEFAULT_TARIFF_MODE = TARIFF_MODE_LATEST_INVOICE
 
+# Prix TTC remplaçant ceux de la grille officielle intégrée (nouvelle année).
+# Absents des options tant que l'utilisateur ne les saisit pas : la grille
+# intégrée, mise à jour avec l'intégration, s'applique alors.
+CONF_GRID_TIER_2 = "grid_tier_2"
+CONF_GRID_TIER_3 = "grid_tier_3"
+CONF_GRID_OTHER = "grid_other"
+CONF_GRID_SUBSCRIPTION = "grid_subscription"
+
 # Mode expérimental — données Téléo étendues découvertes dans le bundle Angular 2026.
 # Les factures sont désormais récupérées dans tous les modes.
 # Active : consommationsJournalieres étendues, courbeDeCharge et tentative des
