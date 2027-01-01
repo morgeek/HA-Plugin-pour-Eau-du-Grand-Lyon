@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.core import callback
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
 from ..models import ContractData, CostBreakdown
 from .base import _EauGrandLyonBase
@@ -12,6 +15,15 @@ from .base import _EauGrandLyonBase
 if TYPE_CHECKING:
     from .. import EauGrandLyonConfigEntry
     from ..coordinator import EauGrandLyonCoordinator
+
+
+def _as_float(value: object) -> float | None:
+    """Nombre fini lu dans un état restauré, sinon None."""
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _billing_attributes(contract: ContractData, period: str) -> dict[str, object]:
@@ -357,12 +369,18 @@ class EauGrandLyonEnergyWaterSensor(_EauGrandLyonBase):
         }
 
 
-class EauGrandLyonEnergyCostSensor(_EauGrandLyonBase):
-    """Coûts énergétiques pour le tableau de bord Énergie (€ cumulés)."""
+class EauGrandLyonEnergyCostSensor(_EauGrandLyonBase, RestoreEntity):
+    """Coûts énergétiques pour le tableau de bord Énergie (€ cumulés).
+
+    Seule l'eau consommée depuis le relevé précédent est ajoutée, au tarif du
+    moment. Recalculer « index total × tarif » créait une fausse dépense de
+    plusieurs centaines d'euros à chaque changement de tarif.
+    """
 
     _attr_device_class = SensorDeviceClass.MONETARY
-    # MONETARY n'autorise que None ou TOTAL (pas TOTAL_INCREASING). Le tableau de
-    # bord Énergie HA attend TOTAL + last_reset pour les coûts.
+    # MONETARY n'autorise que None ou TOTAL (pas TOTAL_INCREASING). Pas de
+    # last_reset : le cumul ne repart jamais de zéro, et une date qui change au
+    # 1er janvier ferait compter tout le cumul une seconde fois.
     _attr_state_class = SensorStateClass.TOTAL
     _attr_native_unit_of_measurement = "EUR"
     _attr_translation_key = "energy_cost"
@@ -372,16 +390,61 @@ class EauGrandLyonEnergyCostSensor(_EauGrandLyonBase):
     def __init__(self, coordinator: EauGrandLyonCoordinator, entry: EauGrandLyonConfigEntry, contract_ref: str) -> None:
         super().__init__(coordinator, entry, contract_ref)
         self._attr_unique_id = f"{entry.entry_id}_{contract_ref}_energy_cost"
+        self._total: float | None = None
+        self._index: float | None = None
+        # L'index du compteur et la somme des mois, utilisée en son absence, ne
+        # sont pas comparables : on retient lequel des deux a été enregistré.
+        self._from_meter = False
+
+    async def async_added_to_hass(self) -> None:
+        """Reprend le cumul enregistré avant le redémarrage."""
+        await super().async_added_to_hass()
+        if (extra := await self.async_get_last_extra_data()) is not None:
+            stored = extra.as_dict()
+            self._total = _as_float(stored.get("total"))
+            self._index = _as_float(stored.get("index"))
+            self._from_meter = stored.get("from_meter") is True
+        if self._total is None and (last_state := await self.async_get_last_state()) is not None:
+            # Première exécution après une version qui n'enregistrait pas le cumul.
+            self._total = _as_float(last_state.state)
+        self._update_total()
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Cumul et dernier index compté, conservés entre deux redémarrages."""
+        return RestoredExtraData({"total": self._total, "index": self._index, "from_meter": self._from_meter})
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._update_total()
+        super()._handle_coordinator_update()
+
+    def _update_total(self) -> None:
+        tarif = self._contract.get("tarif_m3", 0)
+        index = self.coordinator.get_cumulative_index(self._contract_ref)
+        if not tarif or index is None:
+            return
+        from_meter = (
+            self._contract.get("real_index") is not None or self._contract.get("index_journalier_dernier") is not None
+        )
+        if self._from_meter and not from_meter:
+            # Index du compteur momentanément absent : il rattrapera tout à son retour.
+            return
+        previous = self._index if from_meter == self._from_meter else None
+        if self._total is None:
+            self._total = index * tarif
+        elif previous is not None and index > previous:
+            self._total += (index - previous) * tarif
+        elif previous is not None and from_meter and index >= 0.9 * previous:
+            # Léger recul (source en retard) : garder le départ, sinon la même eau
+            # serait comptée deux fois. Une forte baisse est un compteur remplacé.
+            return
+        self._index = index
+        self._from_meter = from_meter
 
     @property
     def native_value(self) -> float | None:
-        tarif = self._contract.get("tarif_m3", 0)
-        if not tarif:
-            return None
-        index = self.coordinator.get_cumulative_index(self._contract_ref)
-        if index is not None:
-            return round(index * tarif, 2)
-        return None
+        return None if self._total is None else round(self._total, 2)
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
@@ -392,7 +455,6 @@ class EauGrandLyonEnergyCostSensor(_EauGrandLyonBase):
             "source_tarif": c.get("tariff_source"),
             "device_class": "monetary",
             "state_class": "total",
-            "last_reset": c.get("date_reset_cout", self._current_year_str),
             "tarif_eur_m3": c.get("tarif_m3"),
             "note": "Sensor optimisé pour le tableau de bord Énergie HA",
         }

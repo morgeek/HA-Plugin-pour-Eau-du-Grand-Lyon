@@ -214,10 +214,27 @@ def _stub_homeassistant() -> None:
     )
 
     class _RestoreEntity:
+        async def async_added_to_hass(self):
+            return None
+
         async def async_get_last_state(self):
             return None
 
-    _make_module("homeassistant.helpers.restore_state", RestoreEntity=_RestoreEntity)
+        async def async_get_last_extra_data(self):
+            return None
+
+    class _RestoredExtraData:
+        def __init__(self, json_dict):
+            self.json_dict = json_dict
+
+        def as_dict(self):
+            return self.json_dict
+
+    _make_module(
+        "homeassistant.helpers.restore_state",
+        RestoreEntity=_RestoreEntity,
+        RestoredExtraData=_RestoredExtraData,
+    )
     import datetime as _dt
 
     _dt_util = types.ModuleType("homeassistant.util.dt")
