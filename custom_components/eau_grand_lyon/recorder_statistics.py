@@ -62,6 +62,7 @@ from .const import (
     STATISTIC_WATER,
     STATISTIC_WATER_DAILY,
 )
+from .history import fill_daily_gaps
 from .models import ContractData, DailyConsumption, MonthlyConsumption
 
 _LOGGER = logging.getLogger(__name__)
@@ -254,6 +255,9 @@ async def async_inject_contract_statistics(
 
         daily_consos = daily_history.get(ref) or contract.get("consommations_journalieres", [])
         if daily_consos:
+            # Seulement ici : l'historique enregistré garde les vrais relevés, qui
+            # remplacent l'estimation si le portail les publie plus tard.
+            daily_consos = fill_daily_gaps(daily_consos)
             daily_metadata = _metadata(
                 mean_kwargs,
                 f"Eau Grand Lyon - Journalier {ref}",

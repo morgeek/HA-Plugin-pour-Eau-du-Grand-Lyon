@@ -9,14 +9,16 @@ Ajouter le suivi de la consommation d'eau **ET de son coût** au tableau de bord
 ## ✅ Prérequis
 
 1. **Intégration Eau du Grand Lyon** installée et configurée (v2.9.0+)
-2. **Tarif configuré** dans les options de l'intégration (€/m³)
+2. **Tarif disponible** : dernière facture, grille officielle ou tarif saisi dans les options
 3. **Données disponibles** depuis votre compte Eau du Grand Lyon
 
 ---
 
 ## 🚀 Configuration pas à pas
 
-### ÉTAPE 1 — Vérifier que le capteur de coût est activé
+### ÉTAPE 1 — Vérifier que le capteur de coût est activé (compteur standard)
+
+Avec un compteur Téléo, passez directement à l'étape 2 : les statistiques recommandées ne dépendent pas de ce capteur.
 
 Le capteur de coût doit être **activé par défaut depuis la v2.9.0**, mais vérifiez :
 
@@ -30,7 +32,7 @@ Le capteur de coût doit être **activé par défaut depuis la v2.9.0**, mais v�
 
 ### ÉTAPE 2 — Configurer le tarif (si pas encore fait)
 
-Le coût ne s'affichera que si vous avez configuré le tarif :
+Le tarif vient par défaut de votre dernière facture, abonnement compris. Pour utiliser un tarif manuel :
 
 1. Allez à : **Paramètres** → **Appareils et services** → **Eau du Grand Lyon** → **Options**
 2. Recherchez le champ **"Tarif €/m³"**
@@ -49,8 +51,8 @@ Le coût ne s'affichera que si vous avez configuré le tarif :
 4. Choisissez la source selon votre type de compteur :
 
    **Pour les compteurs Téléo (communicants) :**
-   - Sélectionnez : `sensor.eau_du_grand_lyon_index_journalier_teleo`
-   - ✓ Vous aurez des données mises à jour **chaque jour**
+   - Sélectionnez la statistique : `eau_grand_lyon:water_daily_<REF>` (`<REF>` = référence du contrat)
+   - ✓ Chaque jour est compté à sa vraie date, même quand le portail publie en retard
 
    **Pour les compteurs Standard (relevé manuel) :**
    - Sélectionnez : `sensor.eau_du_grand_lyon_index_compteur`
@@ -67,11 +69,13 @@ Cette étape vous permet de voir les **coûts estimés** dans le tableau de bord
 1. Retournez au tableau de bord **Énergie**
 2. Cliquez sur la boîte **EAU** (votre source d'eau)
 3. Un panneau devrait s'ouvrir avec les détails
-4. Cherchez le bouton **"Ajouter le coût de cette source"**
-5. Sélectionnez : `sensor.eau_du_grand_lyon_cout_energie`
+4. Choisissez l'option qui utilise une entité ou une statistique suivant le **coût total**
+5. Sélectionnez selon votre type de compteur :
+   - **Téléo** : la statistique `eau_grand_lyon:cost_daily_<REF>`
+   - **Standard** : `sensor.eau_du_grand_lyon_cout_energie`
 6. Cliquez sur **Enregistrer**
 
-> **Remarque :** Si le bouton n'apparaît pas, vérifiez que l'entité `energie_cout` est **activée** (ÉTAPE 1).
+> **Remarque :** N'associez pas une statistique et un capteur dans la même source : leurs dates ne correspondent pas.
 
 ---
 
@@ -95,7 +99,7 @@ Après ces 4 étapes, votre tableau de bord Énergie devrait afficher :
 3. Attendez **24h** après la configuration pour que les données s'accumulent
 4. **Redémarrez Home Assistant** si le problème persiste
 
-### "Le bouton 'Ajouter le coût' n'apparaît pas"
+### "Le capteur de coût n'apparaît pas" (compteur standard)
 
 **Solution :**
 1. Vérifiez que `sensor.eau_du_grand_lyon_cout_energie` est **activé**
@@ -124,9 +128,9 @@ Après ces 4 étapes, votre tableau de bord Énergie devrait afficher :
 
 ## 🔄 Types de compteurs et sources recommandées
 
-| Type | Entity ID | Mise à jour | Précision |
+| Type | Source d'eau | Mise à jour | Précision |
 |------|-----------|-------------|-----------|
-| **Téléo** (communicant) | `sensor.eau_du_grand_lyon_index_journalier_teleo` | Quotidienne | Maximale |
+| **Téléo** (communicant) | `eau_grand_lyon:water_daily_<REF>` | Quotidienne | Maximale |
 | **Standard** (manuel) | `sensor.eau_du_grand_lyon_index_compteur` | Mensuelle | Basique |
 
 ---
@@ -135,7 +139,7 @@ Après ces 4 étapes, votre tableau de bord Énergie devrait afficher :
 
 | Capteur | État par défaut | Rôle |
 |---------|-----------------|------|
-| « Coût (Énergie) » | **ACTIVÉ** | Coût cumulé pour le tableau de bord Énergie |
+| « Coût (Énergie) » | **ACTIVÉ** | Coût cumulé pour le tableau de bord Énergie (compteur standard) |
 | « Dernière conso journalière connue » | **ACTIVÉ** | Dernière journée publiée (2-3 jours de latence Téléo possibles) |
 | « Consommation (7 derniers jours) » | **ACTIVÉ** | Somme des 7 derniers relevés journaliers (m³) |
 | « Consommation (30 derniers jours) » | **ACTIVÉ** | Somme des 30 derniers relevés journaliers (m³) |
@@ -163,12 +167,15 @@ Statistiques en recherchant « eau_grand_lyon ») :
 3. **`eau_grand_lyon:cost_<REF>`** — Coût estimé mensuel (EUR, si un tarif est disponible)
 4. **`eau_grand_lyon:cost_daily_<REF>`** — Coût estimé journalier (EUR, Téléo, si un tarif est disponible)
 
-Les coûts ne contiennent que la part variable (consommation × tarif) : la part
-fixe n'est pas répartie dans l'historique.
+Les coûts valent consommation × tarif. Avec le tarif de la dernière facture,
+l'abonnement est compris ; dans les autres modes, il ne l'est pas. Un nouveau
+tarif s'applique aussi aux jours et aux mois passés.
 
 La statistique journalière est reconstruite et triée à chaque rafraîchissement sur
 l'historique accumulé localement (jusqu'à 3 ans). Une correction tardive d'une
 journée met donc aussi à jour les cumuls des journées suivantes, sans doublon.
+Si le portail n'a pas publié certaines journées, leur consommation totale est
+calculée avec l'index du compteur, puis répartie également entre elles.
 
 Dans une carte `statistics-graph`, utilisez l'identifiant tel quel :
 
@@ -183,8 +190,8 @@ stat_types:
 
 ### Migration recommandée du tableau Énergie
 
-Dans la source d'eau existante, sélectionnez une seule fois
-**`eau_grand_lyon:water_daily_<REF>`** comme statistique historique. Ne supprimez
+Avec un compteur Téléo, sélectionnez une seule fois dans la source d'eau existante
+**`eau_grand_lyon:water_daily_<REF>`**, avec **`eau_grand_lyon:cost_daily_<REF>`** comme coût. Ne supprimez
 pas l'ancienne statistique `water_<REF>` : elle reste disponible comme historique
 mensuel et la migration peut être annulée en resélectionnant l'ancienne source.
 

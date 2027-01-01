@@ -2,6 +2,17 @@
 
 Tous les changements notables apportés à cette intégration seront documentés dans ce fichier.
 
+## [Non publié]
+
+### Corrections
+
+- **Coût (Énergie)** : un changement de tarif ne crée plus de fausse dépense. Le capteur ajoute seulement l'eau consommée depuis le relevé précédent, au tarif du moment, au lieu de recalculer tout l'index du compteur. Il ne déclare plus de remise à zéro au 1er janvier, que Home Assistant comptait comme une nouvelle dépense égale à tout le cumul. Le cumul actuel est conservé ; un saut déjà enregistré se corrige dans Outils de développement > Statistiques.
+- **Journées absentes du portail** : les statistiques `water_daily_<ref>` et `cost_daily_<ref>` comptent désormais l'eau consommée pendant ces journées, calculée avec l'index du compteur et répartie également entre elles. L'historique est corrigé à la première actualisation, et un vrai relevé publié plus tard remplace l'estimation.
+
+### Documentation
+
+- Tableau Énergie : les statistiques `water_daily_<ref>` et `cost_daily_<ref>` sont recommandées pour les compteurs Téléo. Le contenu des coûts est précisé : avec le tarif de la dernière facture, l'abonnement est compris.
+
 ## [3.9.0] - 2026-12-30
 
 ### Sécurité

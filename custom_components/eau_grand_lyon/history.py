@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import math
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from itertools import pairwise
 from typing import cast
 
 from homeassistant.core import HomeAssistant
@@ -129,3 +130,40 @@ def sanitize_daily_history(stored: object) -> dict[str, list[DailyConsumption]]:
         if valid_entries:
             sanitized[ref] = valid_entries
     return sanitized
+
+
+def fill_daily_gaps(entries: list[DailyConsumption]) -> list[DailyConsumption]:
+    """Ajoute les journées que le portail n'a pas publiées, d'après l'index du compteur.
+
+    L'index du portail est celui du début de journée : l'eau consommée pendant un
+    trou vaut donc la différence d'index, moins les journées connues. Elle est
+    répartie également sur les jours absents. Le total est exact, seul le détail
+    par jour est estimé.
+    """
+    by_day = {
+        date.fromisoformat(str(entry["date"])[:10]): entry
+        for entry in sanitize_daily_history({"_": entries}).get("_", [])
+    }
+    days = sorted(by_day.items(), key=lambda item: item[0])
+    meter = [(day, entry, index) for day, entry in days if (index := entry.get("index_m3")) is not None]
+
+    # D'autres compteurs pourraient publier l'index de fin de journée : ne rien
+    # estimer si la règle ne se vérifie pas sur les jours qui se suivent.
+    checks = [
+        abs(next_index - index - entry["consommation_m3"]) < 0.01
+        for (day, entry, index), (next_day, _, next_index) in pairwise(meter)
+        if (next_day - day).days == 1
+    ]
+    if not checks or sum(checks) < 0.9 * len(checks):
+        return entries
+
+    known = {day: entry["consommation_m3"] for day, entry in days}
+    estimated: list[DailyConsumption] = []
+    for (start, _, start_index), (end, _, end_index) in pairwise(meter):
+        period = [start + timedelta(days=offset) for offset in range((end - start).days)]
+        missing = [day for day in period if day not in known]
+        volume = end_index - start_index - sum(known.get(day, 0.0) for day in period)
+        if missing and volume > 0.0005:
+            share = volume / len(missing)
+            estimated.extend({"date": day.isoformat(), "consommation_m3": share} for day in missing)
+    return sorted([*entries, *estimated], key=lambda entry: str(entry.get("date", ""))) if estimated else entries

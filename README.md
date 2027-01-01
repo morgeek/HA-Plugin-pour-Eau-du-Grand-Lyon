@@ -247,9 +247,9 @@ Les statistic IDs externes suivants sont injectés automatiquement par le coordi
 | Statistic ID | Unit | Period | Usage |
 |---|---|---|---|
 | `eau_grand_lyon:water_<ref>` | m³ | Monthly | Historique consommation jusqu'à 37 mois, Energy Dashboard |
-| `eau_grand_lyon:water_daily_<ref>` | m³ | Daily | Historique journalier reconstruit, corrections tardives incluses |
+| `eau_grand_lyon:water_daily_<ref>` | m³ | Daily | Historique journalier reconstruit, corrections tardives et journées absentes du portail incluses |
 | `eau_grand_lyon:cost_<ref>` | EUR | Monthly | Historique coûts jusqu'à 37 mois (si tarif configuré) |
-| `eau_grand_lyon:cost_daily_<ref>` | EUR | Daily | Coût variable journalier Téléo (si tarif configuré) |
+| `eau_grand_lyon:cost_daily_<ref>` | EUR | Daily | Coût journalier Téléo (si un tarif est disponible) |
 
 *`<ref>` = votre numéro de contrat (ex: AB1234567890)*
 
@@ -257,13 +257,17 @@ Les statistic IDs externes suivants sont injectés automatiquement par le coordi
 
 > **Migration du tableau Énergie** : après la mise à jour, sélectionnez une fois `eau_grand_lyon:water_daily_<ref>` comme statistique historique de la source d'eau. L'ancienne statistique mensuelle reste intacte; cette migration est donc réversible et n'entrepose pas les anciennes valeurs erronées dans la nouvelle série.
 
-> **Abonnement** : les statistiques `cost_<ref>` et `cost_daily_<ref>` contiennent uniquement le coût variable (`consommation × tarif_m3`). L'abonnement annuel configuré est intégré aux capteurs `cout_reel_mois` et `cout_reel_annuel`, mais pas aux statistiques historiques, afin de ne pas dupliquer une charge fixe à chaque journée.
+> **Journées absentes du portail** : leur consommation totale est calculée avec l'index du compteur, puis répartie également entre elles. Le total est exact, seul le détail par jour est estimé.
+
+> **Abonnement** : les statistiques `cost_<ref>` et `cost_daily_<ref>` valent `consommation × tarif_m3`. En mode « dernière facture », ce tarif est le montant TTC divisé par le volume facturé : l'abonnement est donc **compris**. Dans les autres modes, il ne l'est pas ; il figure seulement dans les capteurs `cout_reel_mois` et `cout_reel_annuel`.
+
+> **Changement de tarif** : ces statistiques sont recalculées en entier à chaque actualisation. Un nouveau tarif s'applique donc aussi aux jours et aux mois passés. Le capteur « Coût (Énergie) », lui, n'applique le nouveau tarif qu'à l'eau consommée ensuite.
 
 Configuration du tableau Énergie (Paramètres > Tableaux de bord > Énergie > Consommation d'eau) :
-1. **Source d'eau** :
-   - Téléo : « Index journalier (Téléo) », par exemple `sensor.eau_du_grand_lyon_index_journalier_teleo` (quotidien)
-   - Standard : « Index compteur », par exemple `sensor.eau_du_grand_lyon_index_compteur` (mensuel)
-2. **Coût** : « Coût (Énergie) », par exemple `sensor.eau_du_grand_lyon_cout_energie` (calculé si un tarif est disponible), ou directement la statistique `eau_grand_lyon:cost_<ref>`.
+1. **Compteur Téléo (recommandé)** : la statistique `eau_grand_lyon:water_daily_<ref>` comme source d'eau et `eau_grand_lyon:cost_daily_<ref>` comme coût total. Chaque jour est compté à sa vraie date, même quand le portail publie en retard.
+2. **Compteur standard** : « Index compteur », par exemple `sensor.eau_du_grand_lyon_index_compteur` (mensuel), et « Coût (Énergie) », par exemple `sensor.eau_du_grand_lyon_cout_energie`.
+
+   N'associez pas une statistique et un capteur dans la même source : leurs dates ne correspondent pas.
 3. **Statistiques** : les statistic IDs ci-dessus sont utilisables dans les cartes statistiques.
 
 > **Identifiants d'entités** : les `entity_id` cités dans ce README sont ceux générés pour une installation en français avec un seul contrat. Avec plusieurs contrats, la référence du contrat est insérée dans le nom (`eau_du_grand_lyon_<ref>_…`) ; vérifiez toujours l'identifiant réel dans Paramètres > Appareils et services > Entités.
@@ -280,7 +284,7 @@ Configuration du tableau Énergie (Paramètres > Tableaux de bord > Énergie > C
 
 Les noms historiques et les `unique_id` des capteurs sont conservés, mais les capteurs `cout_mois`, `cout_annuel`, `cout_reel_mois` et `cout_reel_annuel` sont explicitement présentés comme des estimations. Leurs attributs indiquent le mode, la source du tarif, le volume, le taux effectif et la décomposition variable/fixe.
 
-Les statistiques `cost_<ref>` et `cost_daily_<ref>` restent des approximations variables destinées au tableau Énergie. La part fixe n'y est pas ajoutée afin de ne pas la compter plusieurs fois dans l'historique.
+Les statistiques `cost_<ref>` et `cost_daily_<ref>` restent des estimations destinées au tableau Énergie. L'abonnement n'y est compris qu'en mode « dernière facture ».
 
 #### Dépannage rapide
 - ⚠️ Capteurs grisés ? → Paramètres > Appareils et services > Eau du Grand Lyon > Activer
